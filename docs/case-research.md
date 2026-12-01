@@ -70,3 +70,7 @@ npm run redteam -- gemini      # 333 replies through live Gemini (about 2 minute
 npx tsx --env-file=.env scripts/e2e-gmail.mts          # real Gmail, 8 scenarios, ~4 min
 npx tsx --env-file=.env scripts/e2e-gmail.mts --full   # also waits for the reminder, no-response and the summary email (~14 min)
 ```
+
+## 6. Deployment note (Vercel)
+
+`vercel.json` installs with `npm ci --include=dev` and generates Prisma with the project's own binary (`node_modules/.bin/prisma`). A build once failed on a fresh Vercel project with "package prisma was not found and will be installed: prisma@8" followed by exit code 2: the install had not provided the root packages, so `npx` fetched an incompatible Prisma 8. `npm ci` reinstalls from the lockfile every time, and calling the local binary makes a missing install fail loudly instead of fetching another version.
