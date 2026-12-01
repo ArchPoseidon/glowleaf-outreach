@@ -54,9 +54,26 @@ Also: `POST /api/sandbox/tick`, `GET/PUT /api/settings`, `GET /api/campaigns`, `
 ## Switching to Neon / going live
 Put the Neon string in `.env` as `DATABASE_URL` (the embedded Postgres is then skipped), run `npm run db:migrate`, then `npm run dev`. See `docs/review-packet.md` for the external checklist.
 
+## For judges: the live app (real email, real conversations)
+
+**https://glowleaf-outreach-cyan.vercel.app** is fully public with write access. Nothing is simulated: invitations go out from the app's Gmail account, land in real inboxes, the creator replies to that email, the app reads the reply, answers on the same thread, and keeps going until the invitation closes. The manager address in the sheet receives escalations and one summary.
+
+A script only needs these calls; the app checks Gmail and runs its timers whenever the campaign is read, so no dashboard or worker is needed:
+
+| Step | Call |
+|---|---|
+| Upload the roster (.xlsx in the template format, with real creator and manager inboxes) | `POST /api/campaigns/upload` (multipart field `file`) or `POST /api/campaigns/import-url` `{url}` |
+| Check before sending (optional) | `GET /api/campaigns/:id/launch-check` |
+| Send the invitations | `POST /api/campaigns/:id/launch` |
+| Creators reply by email to the invitation (from their inbox, using Reply) | real email |
+| Watch the conversation (poll every 5-10 s) | `GET /api/campaigns/:id/state` (every invitation's status, agreed fee and full email thread) |
+| Escalations and the summary | `GET /api/escalations`, `GET /api/campaigns/:id/summary` |
+
+Typical reply time is 15-25 seconds after the creator's email arrives. Demo timing: one reminder after 4 minutes of silence, no-response 4 minutes later, and everything closes 11 minutes after launch, when the summary is emailed. Gmail allows about 500 sent emails a day for the account.
+
 ## For judges: public test deployment
 
-**https://glowleaf-judges.vercel.app** is a public copy of the app for automated testing. It runs the same code with live Gemini reading replies, but email stays inside the app (sandbox): it has no Gmail credentials, so it cannot send real email. No sign-in is needed, and the full test API from the brief is open. Anyone can reset it, so expect other testers' data.
+**https://glowleaf-judges.vercel.app** is a separate public copy for automated testing without real email (simulated replies, clock jumps, reset). It runs the same code with live Gemini reading replies, but email stays inside the app (sandbox): it has no Gmail credentials, so it cannot send real email. No sign-in is needed, and the full test API from the brief is open. Anyone can reset it, so expect other testers' data.
 
 | Endpoint | Does |
 |---|---|
