@@ -54,6 +54,36 @@ Also: `POST /api/sandbox/tick`, `GET/PUT /api/settings`, `GET /api/campaigns`, `
 ## Switching to Neon / going live
 Put the Neon string in `.env` as `DATABASE_URL` (the embedded Postgres is then skipped), run `npm run db:migrate`, then `npm run dev`. See `docs/review-packet.md` for the external checklist.
 
+## For judges: public test deployment
+
+**https://glowleaf-judges.vercel.app** is a public copy of the app for automated testing. It runs the same code with live Gemini reading replies, but email stays inside the app (sandbox): it has no Gmail credentials, so it cannot send real email. No sign-in is needed, and the full test API from the brief is open. Anyone can reset it, so expect other testers' data.
+
+| Endpoint | Does |
+|---|---|
+| `POST /api/campaigns/upload` (multipart field `file`) | Upload a roster (.xlsx); returns `{campaignId, valid, problems, preview}` |
+| `POST /api/campaigns/import-url` `{url}` | Same, from a public Google Sheets link |
+| `POST /api/campaigns/:id/launch` | Launch a validated campaign |
+| `POST /api/sandbox/reply` `{inviteId, campaignId?, body, fromEmail?, autoReply?}` | Reply as a creator (`inviteId` can be the code, e.g. `INV-001`) |
+| `POST /api/sandbox/clock/advance` `{minutes}` | Move the clock forward and run due timers |
+| `GET /api/campaigns/:id/state` | Every invitation's status, fee, counters and full email list |
+| `GET /api/campaigns/:id/summary` | `{ready, text, sentAt}` |
+| `GET /api/sandbox/outbox` | Every email the system sent |
+| `POST /api/sandbox/reset` | Wipe all data |
+
+```bash
+BASE=https://glowleaf-judges.vercel.app
+curl -s -X POST $BASE/api/sandbox/reset
+CID=$(curl -s -F file=@fixtures/valid-roster-12.xlsx $BASE/api/campaigns/upload | python3 -c "import json,sys;print(json.load(sys.stdin)['campaignId'])")
+curl -s -X POST $BASE/api/campaigns/$CID/launch
+curl -s -X POST $BASE/api/sandbox/reply -H 'content-type: application/json' -d "{\"inviteId\":\"INV-001\",\"campaignId\":\"$CID\",\"body\":\"My rate is 20k\"}"
+curl -s -X POST $BASE/api/sandbox/clock/advance -H 'content-type: application/json' -d '{"minutes":12}'
+curl -s $BASE/api/campaigns/$CID/summary
+```
+
+Fixtures: `fixtures/valid-roster-12.xlsx`, `fixtures/fail-V1.xlsx` to `fail-V10.xlsx` (V10 needs `blocked@creatormail.test` to have opted out first), and `fixtures/mock/` (three 10-creator sheets in the owner's template). A complete judge-style run, `npx tsx scripts/judge-e2e.mts https://glowleaf-judges.vercel.app`, passes 107/107 checks (`docs/judge-run.md`).
+
+The owner's production app, **https://glowleaf-outreach-cyan.vercel.app**, sends real email through Gmail, so it is read-only for the public; the owner unlocks it with a private link.
+
 ## Hosted app and live test
 
 - **Live app:** https://glowleaf-outreach-cyan.vercel.app (Vercel project `glowleaf-outreach`, functions in Singapore next to the Neon database). Anyone can open it as a **read-only public view** with email addresses masked. The owner opens it once from the private link (`/?key=...`, the key is the `ACCESS_KEY` environment variable and is never in this repo) to upload, launch and change settings. The app always sends real email through Gmail; there is no sandbox in the product.
