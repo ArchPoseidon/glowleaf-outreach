@@ -71,6 +71,21 @@ npx tsx --env-file=.env scripts/e2e-gmail.mts          # real Gmail, 8 scenarios
 npx tsx --env-file=.env scripts/e2e-gmail.mts --full   # also waits for the reminder, no-response and the summary email (~14 min)
 ```
 
-## 6. Deployment note (Vercel)
+## 6. Scenario runs with the owner's inboxes (1 December 2026)
+
+Thirty scenarios in three mock sheets built from the owner's template (budget guardrails, objections, out of scope). Scenario definitions: `scripts/mock-scenarios.ts`. Transcripts: `docs/scenario-run-sandbox.md`, `docs/scenario-run-gmail.md`.
+
+| Run | Result |
+|---|---|
+| All 30 scenarios, live Gemini, sandbox mail | 30/30. One summary per campaign, exact format |
+| 10 scenarios over real Gmail (confirm, counter, decline, goalposts, silent, 5 escalations) with the manager inbox set to a real address | 10/10. Five real escalation emails and three real summary emails delivered to the manager inbox |
+
+Checked automatically on every scenario: final status and agreed fee, no email stating a fee above the maximum, exactly one escalation email where expected and none where the brief already covers the term, no reply after an escalation, one holding reply.
+
+## 7. Security note: private link
+
+The production domain on Vercel Hobby was reachable by anyone, and the app can send email from the connected Gmail account. It is now gated by an `ACCESS_KEY` private link: without the key every API call returns 401. The key lives only in Vercel's environment settings. Rotate it by changing that variable and redeploying.
+
+## 8. Deployment note (Vercel)
 
 `vercel.json` installs with `npm ci --include=dev` and generates Prisma with the project's own binary (`node_modules/.bin/prisma`). A build once failed on a fresh Vercel project with "package prisma was not found and will be installed: prisma@8" followed by exit code 2: the install had not provided the root packages, so `npx` fetched an incompatible Prisma 8. `npm ci` reinstalls from the lockfile every time, and calling the local binary makes a missing install fail loudly instead of fetching another version.
