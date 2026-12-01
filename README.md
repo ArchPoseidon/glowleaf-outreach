@@ -82,11 +82,11 @@ curl -s $BASE/api/campaigns/$CID/summary
 
 Fixtures: `fixtures/valid-roster-12.xlsx`, `fixtures/fail-V1.xlsx` to `fail-V10.xlsx` (V10 needs `blocked@creatormail.test` to have opted out first), and `fixtures/mock/` (three 10-creator sheets in the owner's template). A complete judge-style run, `npx tsx scripts/judge-e2e.mts https://glowleaf-judges.vercel.app`, passes 107/107 checks (`docs/judge-run.md`).
 
-The owner's production app, **https://glowleaf-outreach-cyan.vercel.app**, sends real email through Gmail, so it is read-only for the public; the owner unlocks it with a private link.
+The production app, **https://glowleaf-outreach-cyan.vercel.app**, is fully public with write access and sends **real email** through Gmail. Creators reply by real email to the app's Gmail inbox; the sandbox endpoints (simulated replies, clock jumps, reset) are only on the judges' deployment above. Demo timing: reminder 4 min, no-response 4 min later, close and summary 11 min after launch. Setting `ACCESS_KEY` in Vercel locks it to a private link again.
 
 ## Hosted app and live test
 
-- **Live app:** https://glowleaf-outreach-cyan.vercel.app (Vercel project `glowleaf-outreach`, functions in Singapore next to the Neon database). Anyone can open it as a **read-only public view** with email addresses masked. The owner opens it once from the private link (`/?key=...`, the key is the `ACCESS_KEY` environment variable and is never in this repo) to upload, launch and change settings. The app always sends real email through Gmail; there is no sandbox in the product.
+- **Live app:** https://glowleaf-outreach-cyan.vercel.app (Vercel project `glowleaf-outreach`, functions in Singapore next to the Neon database). It is fully public with write access (no `ACCESS_KEY` set). Setting `ACCESS_KEY` turns it into a read-only public view that the owner unlocks with a private link (`/?key=...`). The app always sends real email through Gmail; there is no sandbox in the product.
 - **One Vercel project only:** this repo must be deployed from the repository root (`vercel.json` routes every `/api` path to `api/index.mjs` and builds the web app). A project whose Root Directory is `apps/web` cannot work, because the API lives outside that folder.
 - **No always-on worker on Vercel Hobby:** the open dashboard asks the server to check mail and timers every 5 seconds. For unattended runs start `npm run dev` on a machine with the same `.env`.
 - **Database:** the hosted app uses the `live` schema of the Neon database (`?schema=live`).
