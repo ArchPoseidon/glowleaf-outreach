@@ -53,3 +53,10 @@ Also: `POST /api/sandbox/tick`, `GET/PUT /api/settings`, `GET /api/campaigns`, `
 
 ## Switching to Neon / going live
 Put the Neon string in `.env` as `DATABASE_URL` (the embedded Postgres is then skipped), run `npm run db:migrate`, then `npm run dev`. See `docs/review-packet.md` for the external checklist.
+
+## Hosted app and live test
+
+- **Hosted:** https://glowleaf-outreach-skyrus.vercel.app (behind Vercel sign-in). Web and API run on Vercel; data is in Neon. Vercel Hobby has no always-on worker, so the open dashboard asks the server to check mail and timers every 5 seconds. For unattended runs, start `npm run dev` on a machine pointed at the same `DATABASE_URL`.
+- **Input:** upload an .xlsx or paste a public Google Sheet link on the New upload page. Template headers: `creator_id, name, email, niche, standard_fee, max_fee` and `invite_id, creator_id, campaign, deliverables, post_deadline, manager_email` (`product` optional).
+- **Live test kit:** `docs/live-test-playbook.md` (replies to paste), `scripts/make-live-roster.mts <creator-inbox> <manager-inbox>` (builds the roster), `docs/product-flow.md` (who gets what), `docs/email-samples.md` (every draft), `docs/edge-cases.md` and `docs/case-research.md` (test evidence and findings).
+- **Tests:** `npm test`, `npm run test:e2e`, `npm run redteam -- gemini`, `scripts/e2e-gmail.mts` (real Gmail, uses `+` aliases of the app's own inbox).
