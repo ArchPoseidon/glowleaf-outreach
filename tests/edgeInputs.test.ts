@@ -67,6 +67,7 @@ describe('odd replies never crash the app', () => {
     expect((await api('POST', '/api/sandbox/reply', { inviteId: 'NOPE-1', body: 'hi' })).status).toBe(404);
     expect((await api('POST', '/api/sandbox/reply', { body: 'hi' })).status).toBe(400);
     expect((await api('POST', '/api/sandbox/reply', { inviteId: 'INV-001', body: 12345 })).status).toBe(400);
+    expect((await api('POST', '/api/campaigns/does-not-exist/launch')).status).toBe(404);
     expect((await api('GET', '/api/health')).status).toBe(200);
   });
   it('interpretReply: an empty reply is an ignored message, not a clarification', async () => {

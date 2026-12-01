@@ -2069,6 +2069,7 @@ async function buildApp() {
   });
   app.post("/api/campaigns/:id/launch", async (req, reply) => {
     const camp = await prisma.campaign.findUnique({ where: { id: req.params.id }, select: { mode: true } });
+    if (!camp) return nf(reply);
     if (camp?.mode === "live" && !gmailConfigured()) return reply.code(409).send({ error: "Connect Gmail before launching a live campaign: set GMAIL_USER and GMAIL_APP_PASSWORD." });
     try {
       await launchCampaign(req.params.id);
