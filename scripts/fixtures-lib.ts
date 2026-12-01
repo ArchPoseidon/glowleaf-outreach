@@ -48,7 +48,7 @@ export const FAILING: Record<string, (d: RosterData) => void> = {
   V2: (d) => { d.invitations[6]['creator ID'] = 'CR-019'; },
   V3: (d) => { d.creators[3].email = ''; },
   V4: (d) => { d.invitations[10]['manager email'] = ''; },
-  V5: (d) => { d.invitations[2].product = ''; },
+  V5: (d) => { d.invitations[2].deliverables = ''; },
   V6: (d) => { d.creators[1].email = 'not-an-email'; },
   V7: (d) => { d.creators[4]['standard fee (₹)'] = 20000; },
   V8: (d) => { d.invitations[5]['invite ID'] = 'INV-001'; },

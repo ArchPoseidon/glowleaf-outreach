@@ -16,9 +16,9 @@ export const ROSTER_MAPPING = {
     inviteId: ['inviteid', 'invitationid', 'invite', 'id'],
     creatorId: ['creatorid', 'creator', 'creatorcode'],
     campaign: ['campaign', 'campaignname'],
-    product: ['product', 'productname'],
+    product: ['product', 'productname', 'productcampaign'], // optional: when missing or blank, the campaign name is used as the product
     deliverables: ['deliverables', 'brief', 'deliverablesbrief', 'deliverable'],
-    postingDeadline: ['postingdeadline', 'deadline', 'postby', 'postingdate'],
+    postingDeadline: ['postingdeadline', 'postdeadline', 'deadline', 'postby', 'postingdate', 'postdate', 'postingdue', 'duedate'],
     managerEmail: ['manageremail', 'reporttoemail', 'reporttoemailaddress', 'manager'],
   },
 } as const;
@@ -94,7 +94,7 @@ export function validateRoster(wb: RawWorkbook, opts: { today: Date; dnc: Set<st
     mapping.sheet.invitations = is.name;
     ic = mapColumns(is, ROSTER_MAPPING.invitations);
     mapping.columns.invitations = ic;
-    for (const k of Object.keys(ROSTER_MAPPING.invitations)) if (!ic[k]) P('V5', is.name, 1, `Column "${k}" is missing on the Invitations sheet.`, `Add a column for ${k} to the header row.`);
+    for (const k of Object.keys(ROSTER_MAPPING.invitations)) if (!ic[k] && k !== 'product') P('V5', is.name, 1, `Column "${k}" is missing on the Invitations sheet.`, `Add a column for ${k} to the header row.`);
   }
   const cell = (row: Record<string, unknown>, cols: Record<string, string>, k: string) => (cols[k] ? row[cols[k]] : undefined);
 
@@ -136,7 +136,7 @@ export function validateRoster(wb: RawWorkbook, opts: { today: Date; dnc: Set<st
       const cid = str(cell(r, ic, 'creatorId'));
       const mgr = str(cell(r, ic, 'managerEmail'));
       const label = code || `Row ${rowNo}`;
-      for (const k of ['inviteId', 'creatorId', 'campaign', 'product', 'deliverables', 'postingDeadline']) {
+      for (const k of ['inviteId', 'creatorId', 'campaign', 'deliverables', 'postingDeadline']) {
         if (ic[k] && !str(cell(r, ic, k))) P('V5', is.name, rowNo, `${label} has an empty ${k}.`, `Fill in ${k} on row ${rowNo}.`);
       }
       if (code) {
@@ -167,7 +167,7 @@ export function validateRoster(wb: RawWorkbook, opts: { today: Date; dnc: Set<st
         else if (+d < +t0) P('V9', is.name, rowNo, `${label} has a posting deadline in the past (${d.toISOString().slice(0, 10)}).`, 'Move the posting deadline to a future date.');
       }
       invitations.push({
-        inviteId: code, creatorId: cid, campaign: str(cell(r, ic, 'campaign')), product: str(cell(r, ic, 'product')),
+        inviteId: code, creatorId: cid, campaign: str(cell(r, ic, 'campaign')), product: str(cell(r, ic, 'product')) || str(cell(r, ic, 'campaign')),
         deliverables: str(cell(r, ic, 'deliverables')), postingDeadline: parseDate(cell(r, ic, 'postingDeadline'))?.toISOString() ?? '', managerEmail: mgr.toLowerCase(),
       });
     });

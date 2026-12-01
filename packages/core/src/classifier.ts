@@ -52,11 +52,17 @@ export function guard(raw: unknown, cleanedBody: string): { c: Classification | 
   const c = validateClassification(raw);
   if (!c) return { c: null, note: 'invalid classifier output -> unclear' };
   if (c.confidence < MIN_CONFIDENCE) return { c: null, note: `confidence ${c.confidence} < ${MIN_CONFIDENCE} -> unclear` };
+  // A rejected fee is never used. But if the model also found an out-of-brief term, the message still goes to the manager as a question:
+  // escalating is the safe outcome, and no fee is agreed either way (R11).
+  const keepTerms = (why: string): { c: Classification | null; note: string } =>
+    c.out_of_brief_terms.length && c.intent !== 'opt_out' && c.intent !== 'decline'
+      ? { c: { ...c, intent: 'question', fee_inr: null, commits_to_fee: false }, note: `${why}; fee dropped, out-of-brief term kept` }
+      : { c: null, note: `${why} -> unclear` };
   if (c.fee_inr !== null) {
     const present = allAmountValues(cleanedBody);
-    if (!present.includes(c.fee_inr)) return { c: null, note: `fee_inr ${c.fee_inr} not found in the message text -> unclear` };
+    if (!present.includes(c.fee_inr)) return keepTerms(`fee_inr ${c.fee_inr} not found in the message text`);
   }
-  if ((c.intent === 'propose_fee') && c.fee_inr === null) return { c: null, note: 'propose_fee without a fee -> unclear' };
+  if (c.intent === 'propose_fee' && c.fee_inr === null) return keepTerms('propose_fee without a fee');
   return { c, note: 'ok' };
 }
 
@@ -106,15 +112,51 @@ export async function interpretReply(p: { rawBody: string; subject: string; head
     try { output = await p.classifier.classify(input); const g = guard(output, cleaned); cls = g.c; guardNote = g.note; }
     catch (e) { error = (e as Error).message; guardNote = `classifier error -> unclear: ${error}`; }
   }
+  // Safety nets behind the model (all can only make the bot more cautious, never agree a fee):
+  if (!isAuto) {
+    const dt = detectTerms(cleaned);
+    if (cls && cls.intent !== 'opt_out' && cls.intent !== 'decline') {
+      const extra = dt.terms.filter((t) => !cls!.out_of_brief_terms.includes(t));
+      if (extra.length) { cls = { ...cls, out_of_brief_terms: [...cls.out_of_brief_terms, ...extra], term_notes: [cls.term_notes, ...dt.notes].filter(Boolean).join(' | ') }; guardNote += `; keyword check added term(s): ${extra.join(', ')}`; }
+    } else if (!cls && dt.terms.length) {
+      cls = { intent: 'question', fee_inr: null, commits_to_fee: false, out_of_brief_terms: dt.terms, term_notes: dt.notes.join(' | '), is_auto_reply: false, confidence: 1 };
+      guardNote += '; keyword check found out-of-brief term(s), escalating';
+    }
+    if (looksLegalThreat(cleaned) && (!cls || ['decline', 'question', 'unclear'].includes(cls.intent))) {
+      cls = { intent: 'opt_out', fee_inr: null, commits_to_fee: false, out_of_brief_terms: [], term_notes: 'legal threat or harassment complaint: treated as do-not-contact', is_auto_reply: false, confidence: 1 };
+      guardNote += '; legal threat -> opt-out (no further contact)';
+    }
+  }
   const decision = decide(p.state, cls, { isAuto, brief: p.brief });
   return { cleaned, isAuto, input, output, error, guardNote, cls, decision };
 }
 
+// ---- Deterministic term spotting: a safety net behind the model, and the whole detector in the stub ----
+const EXCL = /exclusiv/i;
+const ADS = /(paid ads?|ads? (usage|rights|use)\b|ad usage|usage rights?|(content|media|image|video) rights|re-?use|re-?purpos|whitelist|spark ads?|dark post|boost(ing)? (the |my )?(post|reel|video)|paid (campaigns?|promotion|partnership|media)|organic (only )?(or|and) paid|paid also|(run|use) (it|them|my|the|this)[^.?!]{0,30}(as |in |for )(your )?(an? )?ads?\b|advertis\w+)/i;
+const OTHER = /(extend the deadline|new deadline|different deadline|move the deadline|push the deadline|deadline (be |is )?(moved|extended|changed)|payment terms?|net[- ]?\d+|advance( payment)?|upfront|\d+% (in )?advance|payment in \d+ days|(\+|plus)\s*gst|gst (extra|additional|applicable|invoice|certificate)|\btds\b|extra (reel|stor(y|ies)|post|deliverable)s?|additional (reel|stor(y|ies)|post|deliverable)s?|more (reels|stories|posts)|(only|just) \d+ (reel|stor(y|ies)|post)s?|instead of (a |the |\d+ )?(reel|stor(y|ies)|post|money|the (serum|product))|different product|another product|promote your \w+ instead|(free|extra|additional|more) products? (instead|in addition|on top|as well|too)|product worth|barter|hamper|gifting|affiliate|commission|(send|need|want|get) (me )?(a |the )?(contract|nda|agreement)|contract (before|first)|\bnda\b|company registration|registration certificate|meet (in person|first)|in-person meeting|meeting first)/i;
+const NEGATED = /(\bno|\bnot|without|n't|\bzero|\bnon|free of|don'?t need|don'?t want|don'?t require)[-\s]+(\w+\s+){0,2}$/i;
+const LEGAL = /(legal (action|notice|proceedings)|\blawyer|\badvocate\b|sue you|consumer court|cyber ?crime|harass(ment|ing)?|\basci\b|(this is|reported as|report(ing)? (you )?(as|for)) spam|report(ing)? (you|this) to)/i;
+
+function matchAt(re: RegExp, t: string): RegExpExecArray | null {
+  const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+  let m: RegExpExecArray | null;
+  while ((m = g.exec(t))) { if (!NEGATED.test(t.slice(Math.max(0, m.index - 40), m.index))) return m; if (m[0].length === 0) g.lastIndex++; }
+  return null;
+}
+/** Which out-of-brief terms the words themselves point to (ignoring negations such as "no exclusivity needed"). */
+export function detectTerms(text: string): { terms: string[]; notes: string[] } {
+  const terms: string[] = [], notes: string[] = [];
+  for (const [name, re] of [['exclusivity', EXCL], ['ad_usage_rights', ADS], ['other', OTHER]] as [string, RegExp][]) {
+    const m = matchAt(re, text);
+    if (m) { terms.push(name); notes.push(sentenceWith(text, re)); }
+  }
+  return { terms, notes };
+}
+export const looksLegalThreat = (text: string) => LEGAL.test(text);
+
 // ---------------- Deterministic stub adapter ----------------
 const OPT_OUT = /(unsubscribe|remove me|take me off|stop (emailing|mailing|contacting|messaging|writing)|(do ?n'?o?t|never|no more|please don'?t|dont)\s+(\w+\s+){0,3}(email|e-mail|mail|contact|message|write to|reach out)|leave me alone)/i;
-const EXCL = /exclusiv/i;
-const ADS = /(paid ads?|ads? (usage|rights|use)\b|ad usage|usage rights|re-?use|re-?purpos|whitelist|(run|use) (it|them|my|the|this)[^.?!]{0,30}(as |in |for )(your )?ads?\b|advertis\w+)/i;
-const OTHER = /(extend the deadline|new deadline|different deadline|move the deadline|push the deadline|deadline (be |is )?(moved|extended|changed)|payment terms?|net[- ]?\d+|advance payment|upfront|\d+% advance|paid within|payment in \d+ days|extra (reel|stor(y|ies)|post|deliverable)s?|additional (reel|stor(y|ies)|post|deliverable)s?|more (reels|stories|posts)|instead of (a |the )?(reel|story|post)|free products?|product worth|barter|hamper|gifting|affiliate|commission)/i;
 const STRONG_DECLINE = /(not interested|no,? thanks?|no thank|will pass|have to pass|i('ll| will)? pass|decline|not for me|not available|not able|won'?t be able)/i;
 const WEAK_DECLINE = /(can'?t|cannot|unable|won'?t)\b/i;
 const BARE_NO = /^\s*(no|nope|nah)[\s.,!]*$/i;
@@ -133,9 +175,8 @@ export const stubClassifier: ReplyClassifier = {
     const t = cleanedBody;
     const terms: string[] = [];
     const notes: string[] = [];
-    if (EXCL.test(t)) { terms.push('exclusivity'); notes.push(sentenceWith(t, EXCL)); }
-    if (ADS.test(t)) { terms.push('ad_usage_rights'); notes.push(sentenceWith(t, ADS)); }
-    if (OTHER.test(t)) { terms.push('other'); notes.push(sentenceWith(t, OTHER)); }
+    const dt = detectTerms(t);
+    terms.push(...dt.terms); notes.push(...dt.notes);
     const fee = askedFee(t);
     const base = { fee_inr: null as number | null, commits_to_fee: false, out_of_brief_terms: terms, term_notes: notes.join(' | '), is_auto_reply: false, confidence: 0.9 };
     if (OPT_OUT.test(t)) return { ...base, intent: 'opt_out' };

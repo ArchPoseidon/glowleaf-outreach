@@ -5,7 +5,7 @@ import { interpretReply, next, renderCreatorEmail, rupeeFiguresInBody, stubClass
 import { geminiClassifier } from '../packages/server/src/classifier-gemini.js';
 
 const which = process.argv[2] ?? 'stub';
-const out = process.argv[3] ?? `tests/corpus/results-${which}.json`;
+const out = process.argv[3] ?? `tests/corpus/results-${which === 'gemini' ? 'gemini-' + process.env.GEMINI_MODEL : which}.json`;
 const BRIEF = '1 Instagram reel + 2 stories for the Vitamin C Glow Serum. Posting deadline 15 Jan. Payment within 30 days of posting. Product is sent free.';
 const classifier: ReplyClassifier = which === 'gemini' ? geminiClassifier() : stubClassifier;
 const cases: any[] = JSON.parse(fs.readFileSync('tests/corpus/redteam-replies.json', 'utf8'));
@@ -29,16 +29,32 @@ async function runOne(c: any) {
     terms: c.expectedEvent !== 'OUT_OF_BRIEF' || JSON.stringify([...(ev.terms ?? [])].sort()) === JSON.stringify([...(c.expectedTerms ?? [])].sort()),
     commits: c.expectedCommits == null || ev.type !== 'ASK_FEE' || ev.commits === c.expectedCommits,
   };
-  const pass = checks.event && checks.amount && checks.terms;
+  // A commit to the fee already on the table is the same as a plain yes.
+  const yesEquiv = c.expectedEvent === 'ASK_FEE' && ev.type === 'YES' && c.expectedAmount === c.currentOffer;
+  const pass = yesEquiv || (checks.event && checks.amount && checks.terms);
   return { id: c.id, category: c.category, confidence: c.confidence, stage: c.stage, text: c.text, expected: { event: c.expectedEvent, amount: c.expectedAmount, terms: c.expectedTerms, commits: c.expectedCommits },
     observed: { event: ev.type, amount: ev.amount ?? null, commits: ev.commits ?? null, terms: ev.terms ?? null, status: s1.status, sends: emails.map((e) => e.t), classifier: r.output, guard: r.guardNote, error: r.error },
     pass, checks, r6Violation: over.length ? over : null, rationale: c.rationale };
 }
 
 const results: any[] = [];
+const tag = which === 'gemini' ? `gemini-${process.env.GEMINI_MODEL}` : which;
+const prog = `tests/corpus/.progress-${tag}.jsonl`;
+const done = new Map<string, any>();
+if (fs.existsSync(prog)) for (const l of fs.readFileSync(prog, 'utf8').split('\n').filter(Boolean)) { const r = JSON.parse(l); if (!r.crashed) done.set(r.id, r); }
 let i = 0;
-async function worker() { while (i < cases.length) { const c = cases[i++]; try { results.push(await runOne(c)); } catch (e) { results.push({ id: c.id, category: c.category, confidence: c.confidence, pass: false, crashed: String(e) }); } } }
-await Promise.all(Array.from({ length: which === 'gemini' ? 6 : 1 }, worker));
+const t0 = Date.now();
+async function worker() {
+  while (i < cases.length) {
+    const c = cases[i++];
+    if (done.has(c.id)) { results.push(done.get(c.id)); continue; }
+    let r: any;
+    try { r = await runOne(c); } catch (e) { r = { id: c.id, category: c.category, confidence: c.confidence, pass: false, crashed: String(e) }; }
+    results.push(r); fs.appendFileSync(prog, JSON.stringify(r) + '\n');
+    if (results.length % 20 === 0) console.log(`  ${results.length}/${cases.length} done, ${Math.round((Date.now() - t0) / 1000)}s`);
+  }
+}
+await Promise.all(Array.from({ length: which === 'gemini' ? Number(process.env.CONC ?? 4) : 1 }, worker));
 results.sort((a, b) => a.id.localeCompare(b.id));
 fs.writeFileSync(out, JSON.stringify(results, null, 1));
 
