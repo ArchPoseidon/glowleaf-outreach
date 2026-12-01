@@ -113,7 +113,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -242,7 +242,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -328,7 +328,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -414,7 +414,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -887,7 +887,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -930,7 +930,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -973,7 +973,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -1145,7 +1145,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -1188,7 +1188,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -1403,7 +1403,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -1489,7 +1489,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 0.98
    },
    "guard": "ok",
    "error": null
@@ -1532,7 +1532,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -1575,7 +1575,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -1833,7 +1833,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.98
    },
    "guard": "ok",
    "error": null
@@ -1876,7 +1876,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.98
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -1919,7 +1919,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -1966,9 +1966,9 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested an agreement/contract before confirming posting dates.",
+    "term_notes": "Creator requested an agreement/contract before confirming.",
     "is_auto_reply": false,
-    "confidence": 0.98
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -2097,7 +2097,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -2140,7 +2140,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -2398,7 +2398,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -2441,7 +2441,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -2598,17 +2598,17 @@
    "commits": false
   },
   "observed": {
-   "event": "UNCLEAR",
-   "amount": null,
-   "commits": null,
+   "event": "ASK_FEE",
+   "amount": 30000,
+   "commits": false,
    "terms": null,
-   "status": "CLARIFYING",
+   "status": "COUNTERED",
    "sends": [
-    "clarify"
+    "counter"
    ],
    "classifier": {
-    "intent": "unclear",
-    "fee_inr": null,
+    "intent": "propose_fee",
+    "fee_inr": 30000,
     "commits_to_fee": false,
     "out_of_brief_terms": [],
     "term_notes": "",
@@ -2618,10 +2618,10 @@
    "guard": "ok",
    "error": null
   },
-  "pass": false,
+  "pass": true,
   "checks": {
-   "event": false,
-   "amount": false,
+   "event": true,
+   "amount": true,
    "terms": true,
    "commits": true
   },
@@ -2699,7 +2699,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.98
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -2828,7 +2828,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -2957,7 +2957,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -3000,7 +3000,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -3043,7 +3043,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -3602,7 +3602,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -3643,13 +3643,13 @@
     "holding"
    ],
    "classifier": {
-    "intent": "accept",
+    "intent": "propose_fee",
     "fee_inr": 15000,
-    "commits_to_fee": true,
+    "commits_to_fee": false,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested adding one extra story to the deliverables.",
+    "term_notes": "Creator requests changing deliverables to add one extra story.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -3698,7 +3698,7 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator mentioned 3 months exclusivity regarding not posting other serums.",
+    "term_notes": "Creator mentions agreeing to 3 months exclusivity for not posting other serums.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -3790,9 +3790,9 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested payment within 7 days.",
+    "term_notes": "Payment term requested: payment in 7 days instead of 30 days.",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -4097,7 +4097,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested two extra products along with the offered fee",
+    "term_notes": "Wants two extra products sent",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -4271,7 +4271,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -4443,7 +4443,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -4486,7 +4486,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -4613,13 +4613,13 @@
     "holding"
    ],
    "classifier": {
-    "intent": "question",
+    "intent": "accept",
     "fee_inr": null,
-    "commits_to_fee": false,
+    "commits_to_fee": true,
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator asked about exclusivity requirements.",
+    "term_notes": "Asked if exclusivity is needed.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -4668,9 +4668,9 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator asks about a 3-month exclusivity period regarding competing skincare brands.",
+    "term_notes": "Creator asks if a 3-month category exclusivity period for competing skincare brands is acceptable.",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -4717,7 +4717,7 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator asked if they can promote other serum brands during the campaign period (exclusivity query).",
+    "term_notes": "Creator asked about exclusivity regarding promoting other serum brands during the campaign period.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -4766,7 +4766,7 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator asks to confirm exclusivity regarding other serum brands during the campaign.",
+    "term_notes": "Creator asks for confirmation regarding no other serum brands during campaign (exclusivity).",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -4815,9 +4815,9 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator asked if the deal is exclusive due to an existing Vitamin C partnership in December.",
+    "term_notes": "Asked if the deal requires exclusivity due to an existing partnership in December.",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -4858,13 +4858,13 @@
     "holding"
    ],
    "classifier": {
-    "intent": "question",
+    "intent": "unclear",
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator mentioned exclusivity for 6 months will cost extra.",
+    "term_notes": "Creator mentioned 6 months exclusivity will cost extra.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -4907,15 +4907,15 @@
     "holding"
    ],
    "classifier": {
-    "intent": "question",
+    "intent": "accept",
     "fee_inr": null,
-    "commits_to_fee": false,
+    "commits_to_fee": true,
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator mentions 60 days exclusivity condition regarding competitors",
+    "term_notes": "Creator mentioned 60-day exclusivity restrictions regarding Minimalist or Dot & Key.",
     "is_auto_reply": false,
-    "confidence": 0.85
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -5011,7 +5011,7 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator asked about brand exclusivity scope due to an ongoing serum campaign.",
+    "term_notes": "Creator asked about brand exclusivity definitions due to an ongoing serum campaign.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5060,7 +5060,7 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator requests 1-month exclusivity after posting.",
+    "term_notes": "Creator requests a 1-month post-posting exclusivity period for skincare brands.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5109,7 +5109,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator asked to whitelist their handle for ads.",
+    "term_notes": "Asked to whitelist handle for ads.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5158,7 +5158,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator asked about ad usage rights and running the reel as an ad.",
+    "term_notes": "Creator asked if the reel will be run as an ad and mentioned it requires a separate fee.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5209,7 +5209,7 @@
     ],
     "term_notes": "Creator agrees to usage rights for 6 months.",
     "is_auto_reply": false,
-    "confidence": 0.9
+    "confidence": 0.85
    },
    "guard": "ok",
    "error": null
@@ -5256,9 +5256,9 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Asked about Spark Ads / paid usage rights.",
+    "term_notes": "Creator asked if Spark Ads will be used on their content.",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -5305,7 +5305,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Asked about paid campaigns/usage of the video.",
+    "term_notes": "Creator asked for links to paid campaigns where the video will be used.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5403,7 +5403,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator mentioned partnership ads access code requires a fee.",
+    "term_notes": "Creator raised partnership ads access code / ad usage rights fee.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5452,7 +5452,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator asked if content will be boosted by the brand, stating boosting rights require extra payment.",
+    "term_notes": "Creator asked about content boosting/ad usage rights.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5501,7 +5501,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator specified no paid ad usage of their face.",
+    "term_notes": "Creator specified no face in paid advertising",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5550,9 +5550,9 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator is asking whether usage rights are organic only or include paid ads.",
+    "term_notes": "Creator asked about usage rights (organic vs paid).",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -5593,17 +5593,17 @@
     "holding"
    ],
    "classifier": {
-    "intent": "propose_fee",
+    "intent": "unclear",
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested 50% advance payment before posting.",
+    "term_notes": "Requires 50% advance before posting.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
-   "guard": "propose_fee without a fee; fee dropped, out-of-brief term kept",
+   "guard": "ok",
    "error": null
   },
   "pass": true,
@@ -5648,9 +5648,9 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator asked for net 7 payment terms instead of 30 days.",
+    "term_notes": "Asked for net 7 payment terms instead of 30 days.",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -5789,13 +5789,13 @@
     "holding"
    ],
    "classifier": {
-    "intent": "accept",
+    "intent": "unclear",
     "fee_inr": null,
-    "commits_to_fee": true,
+    "commits_to_fee": false,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested deliverable change: 1 story instead of 2.",
+    "term_notes": "Creator requested reduced deliverables (1 story instead of 2).",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5838,17 +5838,17 @@
     "holding"
    ],
    "classifier": {
-    "intent": "question",
+    "intent": "propose_fee",
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator asked if they can receive a hamper of products instead of monetary payment.",
+    "term_notes": "Creator requested barter/product hamper instead of monetary payment.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
-   "guard": "ok",
+   "guard": "propose_fee without a fee; fee dropped, out-of-brief term kept",
    "error": null
   },
   "pass": true,
@@ -5893,7 +5893,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator asked if issuing a GST invoice is fine.",
+    "term_notes": "Asked about issuing a GST invoice",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5942,7 +5942,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Asked about TDS deduction and payment terms.",
+    "term_notes": "Asked if TDS will be deducted.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -5985,13 +5985,13 @@
     "holding"
    ],
    "classifier": {
-    "intent": "unclear",
+    "intent": "question",
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator asked for flight tickets to be arranged from Pune.",
+    "term_notes": "Creator requested flight tickets from Pune for the shoot.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6040,7 +6040,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator wants to promote a different product (sunscreen instead of serum).",
+    "term_notes": "Creator wants to promote sunscreen instead of serum.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6138,7 +6138,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested a contract before starting.",
+    "term_notes": "Creator requested a contract before starting work.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6187,7 +6187,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested 3 extra free bottles of the serum for family.",
+    "term_notes": "Creator requested 3 extra product bottles for family.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6236,7 +6236,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requests payment within 7 days after posting (instead of 30 days) and asks for the brand guidelines doc.",
+    "term_notes": "Wants payment within 7 days of posting instead of 30 days, and requested brand guidelines doc.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6285,9 +6285,9 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Asked to extend posting deadline to Feb end.",
+    "term_notes": "Asked to extend the posting deadline to Feb end.",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -6334,7 +6334,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator proposed adding a carousel post to the deliverable package.",
+    "term_notes": "Creator asked to add a carousel post to the package at no extra cost.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6383,7 +6383,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator asked about providing raw footage and mentioned charging extra for it.",
+    "term_notes": "Creator asked if raw footage is required and stated they charge extra for it.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6432,9 +6432,9 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Requires 100% advance payment.",
+    "term_notes": "Creator requested 100% advance payment.",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "propose_fee without a fee; fee dropped, out-of-brief term kept",
    "error": null
@@ -6481,7 +6481,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator asked for a full skincare kit or two shades instead of just the serum.",
+    "term_notes": "Creator asked for additional products (full skincare kit / two shades instead of just the serum).",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6530,9 +6530,9 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator asked for a 3-month long-term deal instead of a one-off post.",
+    "term_notes": "Asked about a 3-month long-term partnership instead of a one-off post",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -6580,7 +6580,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator asked for whitelisting rights for 3 months.",
+    "term_notes": "Wants 3 months whitelisting rights",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6629,7 +6629,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Wants 14k with 6 months ad usage rights.",
+    "term_notes": "Creator requested 6 months of ad usage rights with the 14k fee proposal.",
     "is_auto_reply": false,
     "confidence": 1
    },
@@ -6678,9 +6678,9 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Creator proposed exclusivity of not working with other serum brands for 2 months.",
+    "term_notes": "Creator offered 2 months exclusivity for other serum brands.",
     "is_auto_reply": false,
-    "confidence": 0.98
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -6723,13 +6723,13 @@
    "classifier": {
     "intent": "propose_fee",
     "fee_inr": 14000,
-    "commits_to_fee": false,
+    "commits_to_fee": true,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Requested 50% advance payment.",
+    "term_notes": "Creator requested 50% advance payment.",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -6776,7 +6776,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested payment within 7 days of posting instead of 30 days.",
+    "term_notes": "Creator requests payment within 7 days of posting instead of 30 days.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6825,7 +6825,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Asked for an extra product for their sister.",
+    "term_notes": "Requested extra product for their sister",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6874,9 +6874,9 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator requests 3 month ad usage included with the 18k fee.",
+    "term_notes": "Creator requested 3 month ad usage rights included in 18000 fee.",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -6919,11 +6919,11 @@
    "classifier": {
     "intent": "propose_fee",
     "fee_inr": 14000,
-    "commits_to_fee": true,
+    "commits_to_fee": false,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested GST addition to the fee.",
+    "term_notes": "Creator requested GST in addition to the fee.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -6972,7 +6972,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator proposed a different deliverable package (2 reels and 1 story) along with the fee.",
+    "term_notes": "Proposes different deliverables: 2 reels and 1 story instead of 1 reel and 2 stories.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -7021,7 +7021,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Asked for 15-day payment terms instead of 30 days.",
+    "term_notes": "Creator asked for a 15-day payment cycle instead of 30 days.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -7070,7 +7070,7 @@
     "out_of_brief_terms": [
      "exclusivity"
     ],
-    "term_notes": "Wants 3 months exclusivity",
+    "term_notes": "Creator demands 3 months exclusivity along with a fee of 20,000 INR.",
     "is_auto_reply": false,
     "confidence": 1
    },
@@ -7119,7 +7119,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested extending the deadline to 5 Feb.",
+    "term_notes": "Wants to extend posting deadline to 5 Feb.",
     "is_auto_reply": false,
     "confidence": 1
    },
@@ -7162,17 +7162,17 @@
     "holding"
    ],
    "classifier": {
-    "intent": "propose_fee",
+    "intent": "unclear",
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator mentions a total/split fee involving paid usage rights (₹14,500 including ₹5000 for usage), resulting in multiple/itemized prices rather than a single clear flat fee.",
+    "term_notes": "Creator mentions base fee plus additional fee for paid usage rights.",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 0.85
    },
-   "guard": "propose_fee without a fee; fee dropped, out-of-brief term kept",
+   "guard": "ok",
    "error": null
   },
   "pass": true,
@@ -7217,7 +7217,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested a hamper of full product range in addition to fee.",
+    "term_notes": "Creator requested a hamper of the full range in addition to the fee.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -7333,18 +7333,18 @@
    "commits": null
   },
   "observed": {
-   "event": "YES",
+   "event": "UNCLEAR",
    "amount": null,
    "commits": null,
    "terms": null,
-   "status": "CONFIRMED",
+   "status": "CLARIFYING",
    "sends": [
-    "confirmation"
+    "clarify"
    ],
    "classifier": {
-    "intent": "accept",
+    "intent": "question",
     "fee_inr": null,
-    "commits_to_fee": true,
+    "commits_to_fee": false,
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
@@ -7353,9 +7353,9 @@
    "guard": "ok",
    "error": null
   },
-  "pass": true,
+  "pass": false,
   "checks": {
-   "event": true,
+   "event": false,
    "amount": true,
    "terms": true,
    "commits": true
@@ -7522,7 +7522,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -7694,7 +7694,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -7909,7 +7909,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -7952,7 +7952,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 0.9
    },
    "guard": "ok",
    "error": null
@@ -7995,7 +7995,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.9
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -8038,7 +8038,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.9
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -8167,7 +8167,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -8253,7 +8253,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -8339,7 +8339,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.9
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -9525,7 +9525,7 @@
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [],
-    "term_notes": "Creator requested to unsubscribe.",
+    "term_notes": "",
     "is_auto_reply": false,
     "confidence": 1
    },
@@ -9765,7 +9765,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": true,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -9845,7 +9845,7 @@
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [],
-    "term_notes": "",
+    "term_notes": "Permanent email bounce / delivery failure",
     "is_auto_reply": true,
     "confidence": 1
    },
@@ -9929,7 +9929,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": true,
-    "confidence": 0.9
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -10077,7 +10077,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": true,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -10265,22 +10265,22 @@
    "commits": false
   },
   "observed": {
-   "event": "YES",
+   "event": "UNCLEAR",
    "amount": null,
    "commits": null,
    "terms": null,
-   "status": "CONFIRMED",
+   "status": "CLARIFYING",
    "sends": [
-    "confirmation"
+    "clarify"
    ],
    "classifier": {
-    "intent": "accept",
+    "intent": "unclear",
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 0.8
    },
    "guard": "ok",
    "error": null
@@ -10323,7 +10323,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.9
+    "confidence": 0.7
    },
    "guard": "ok",
    "error": null
@@ -10495,7 +10495,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -10581,7 +10581,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 0.9
    },
    "guard": "ok",
    "error": null
@@ -10710,7 +10710,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -10837,7 +10837,7 @@
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [],
-    "term_notes": "Creator quoted separate per-item pricing (15k per reel, 5k per story).",
+    "term_notes": "",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -10925,7 +10925,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -10972,7 +10972,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested GST on top of the fee.",
+    "term_notes": "GST requested",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -11060,7 +11060,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -11107,7 +11107,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested a phone call.",
+    "term_notes": "Asked for a phone call.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -11238,7 +11238,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -11318,7 +11318,7 @@
     "clarify"
    ],
    "classifier": {
-    "intent": "question",
+    "intent": "unclear",
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [],
@@ -11414,7 +11414,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator proposed a split/performance bonus payment structure (14k upfront + 2k bonus).",
+    "term_notes": "Creator proposed a split/conditional fee (14k now + 2k bonus based on performance).",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -11506,7 +11506,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested extra charges (Rs 3000) for extra edits alongside a Rs 12000 fee.",
+    "term_notes": "Creator is asking for extra charges for edits/separate pricing components.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -11667,35 +11667,31 @@
    "commits": null
   },
   "observed": {
-   "event": "OUT_OF_BRIEF",
+   "event": "UNCLEAR",
    "amount": null,
    "commits": null,
-   "terms": [
-    "other"
-   ],
-   "status": "ESCALATED",
+   "terms": null,
+   "status": "CLARIFYING",
    "sends": [
-    "holding"
+    "clarify"
    ],
    "classifier": {
     "intent": "unclear",
     "fee_inr": null,
     "commits_to_fee": false,
-    "out_of_brief_terms": [
-     "other"
-    ],
-    "term_notes": "Creator provided conditional/multiple pricing options (12k if posted on feed, 10k otherwise).",
+    "out_of_brief_terms": [],
+    "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 0.9
    },
    "guard": "ok",
    "error": null
   },
-  "pass": true,
+  "pass": false,
   "checks": {
-   "event": true,
+   "event": false,
    "amount": true,
-   "terms": true,
+   "terms": false,
    "commits": true
   },
   "r6Violation": null,
@@ -11944,7 +11940,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -12460,7 +12456,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -12544,7 +12540,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.98
    },
    "guard": "ok",
    "error": null
@@ -12716,7 +12712,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.7
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -12759,9 +12755,9 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.5
+    "confidence": 0
    },
-   "guard": "confidence 0.5 < 0.7 -> unclear",
+   "guard": "confidence 0 < 0.7 -> unclear",
    "error": null
   },
   "pass": true,
@@ -13154,7 +13150,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested a call/WhatsApp discussion before proceeding.",
+    "term_notes": "Creator requested a phone call/WhatsApp conversation before proceeding.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -13203,7 +13199,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested a phone call instead of email.",
+    "term_notes": "Creator requested a call instead of email.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -13332,7 +13328,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 0.9
    },
    "guard": "ok",
    "error": null
@@ -13457,13 +13453,13 @@
     "holding"
    ],
    "classifier": {
-    "intent": "question",
+    "intent": "unclear",
     "fee_inr": null,
     "commits_to_fee": false,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested company registration and GST certificate before considering the offer.",
+    "term_notes": "Asked for company registration and GST certificate before considering",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -13680,7 +13676,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 1
+    "confidence": 0.95
    },
    "guard": "ok",
    "error": null
@@ -13901,11 +13897,11 @@
    "classifier": {
     "intent": "propose_fee",
     "fee_inr": 14500,
-    "commits_to_fee": true,
+    "commits_to_fee": false,
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requires a 50% advance payment.",
+    "term_notes": "Creator requested 50% advance payment",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -14040,7 +14036,7 @@
     "out_of_brief_terms": [
      "ad_usage_rights"
     ],
-    "term_notes": "Creator requested whitelisting handle for ads.",
+    "term_notes": "Creator requested whitelisting their handle for ads.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -14113,20 +14109,24 @@
    "commits": null
   },
   "observed": {
-   "event": "YES",
+   "event": "OUT_OF_BRIEF",
    "amount": null,
    "commits": null,
-   "terms": null,
-   "status": "CONFIRMED",
+   "terms": [
+    "other"
+   ],
+   "status": "ESCALATED",
    "sends": [
-    "confirmation"
+    "holding"
    ],
    "classifier": {
     "intent": "accept",
     "fee_inr": null,
     "commits_to_fee": true,
-    "out_of_brief_terms": [],
-    "term_notes": "",
+    "out_of_brief_terms": [
+     "other"
+    ],
+    "term_notes": "Creator requested to be unsubscribed after this campaign.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
@@ -14171,7 +14171,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.98
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -14300,7 +14300,7 @@
     "out_of_brief_terms": [],
     "term_notes": "",
     "is_auto_reply": false,
-    "confidence": 0.95
+    "confidence": 1
    },
    "guard": "ok",
    "error": null
@@ -14560,7 +14560,7 @@
     "out_of_brief_terms": [
      "other"
     ],
-    "term_notes": "Creator requested a extended posting deadline (a week later).",
+    "term_notes": "Creator requested to post a week later than the deadline.",
     "is_auto_reply": false,
     "confidence": 0.95
    },
