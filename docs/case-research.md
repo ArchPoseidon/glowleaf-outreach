@@ -89,3 +89,20 @@ The production domain on Vercel Hobby was reachable by anyone, and the app can s
 ## 8. Deployment note (Vercel)
 
 `vercel.json` installs with `npm ci --include=dev` and generates Prisma with the project's own binary (`node_modules/.bin/prisma`). A build once failed on a fresh Vercel project with "package prisma was not found and will be installed: prisma@8" followed by exit code 2: the install had not provided the root packages, so `npx` fetched an incompatible Prisma 8. `npm ci` reinstalls from the lockfile every time, and calling the local binary makes a missing install fail loudly instead of fetching another version.
+
+
+## 9. Live test on the deployed app (1 December 2026, evening)
+
+Real Vercel (Singapore functions) + Neon + Gmail + Gemini, creators at `deva.kashyap77+inv###@gmail.com`, manager `vasudeva.kashyap97@gmail.com`. Transcripts: `docs/live-run-hosted.md` (13 creators) and `docs/live-run-hosted-retest.md` (3 creators after the fix).
+
+| Finding | Impact | Fix |
+|---|---|---|
+| **Every multi-segment `/api` path returned 404 on Vercel** (`api/[...slug].mjs` was not honoured as a catch-all) | Upload, launch, invite pages could never work on the hosted app; earlier hosted checks only touched single-segment paths | `vercel.json` routes every `/api/*` path to one function, `api/index.mjs` |
+| **Upload failed with Prisma P2028 "Transaction not found"** | Functions ran in the US while Neon is in Singapore; the upload transaction outlived its 5 s default | Functions pinned to `sin1`; transaction limits 60 s; a failed save is marked failed instead of leaving an empty, launchable campaign |
+| **A "fee is too low" complaint was read as a refusal** (INV-201) | The app thanked and closed a creator who then offered ₹13,000, inside the budget | Deterministic safety net: a decline that only objects to the price becomes a clarification; prompt updated. Live retest: confirmed at ₹13,000 |
+| A second Vercel project, `web`, with Root Directory `apps/web` | Red failed checks on every GitHub push (exit 127, then exit 1) | Not a code problem: that project cannot include the API. Disconnect or delete it in Vercel; the real project `glowleaf-outreach` builds on every commit |
+| Stale sandbox data in the Neon `public` schema with overdue timers | Switching to live email would have sent real reminders and a summary for an old test campaign | Hosted app moved to a clean `live` schema; nothing deleted |
+
+Results: 12/13 on the first live run (the INV-201 failure above), 3/3 on the retest. Median reply time through Vercel and Gmail: 20 to 23 s. One summary emailed to the manager in the exact format. Red-team corpus after the fix: 317/333, 0 fee-cap violations.
+
+Human voice: every reply now opens with one or two sentences written by Gemini in response to what the creator said, validated to contain no figure, money word, promise, question or emoji (otherwise a hand-written variant is used). Fees, offers and summaries stay template-only.
