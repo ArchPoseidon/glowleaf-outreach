@@ -16,7 +16,7 @@ var env = (k, d = "") => process.env[k] ?? d;
 
 // packages/server/src/db.ts
 import { PrismaClient } from "@prisma/client";
-var prisma = new PrismaClient();
+var prisma = new PrismaClient({ transactionOptions: { maxWait: 15e3, timeout: 6e4 } });
 
 // packages/server/src/settings.ts
 var TIMING = {
