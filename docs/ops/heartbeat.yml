@@ -1,0 +1,14 @@
+# Backstop for the hosted live app: every 5 minutes, ask it to check Gmail and run due timers (reminders, no-response, deadline, summary),
+# so a campaign keeps moving even when nobody has the dashboard open or a script polling. GitHub runs scheduled jobs on a best-effort basis.
+name: live-app-heartbeat
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Tick the live app
+        run: curl -fsS -m 60 -X POST https://glowleaf-outreach-cyan.vercel.app/api/tick || true

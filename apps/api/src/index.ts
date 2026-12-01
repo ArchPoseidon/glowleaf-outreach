@@ -56,6 +56,18 @@ export async function buildApp() {
   });
   app.get('/api/whoami', async (req) => ({ owner: isOwner(req), publicDemo: !!accessKey && !isOwner(req) }));
 
+  // The app checks Gmail and runs due timers whenever someone reads a campaign (a script polling state, or the dashboard), so a real
+  // email conversation keeps moving on a host with no background worker. Throttled; a slow check finishes on the next read.
+  let lastAuto = 0;
+  app.addHook('onRequest', async (req) => {
+    if (req.method !== 'GET') return;
+    const path = req.url.split('?')[0];
+    if (!/^\/api\/(campaigns|escalations|mailbox|invitations|audit)\b/.test(path)) return;
+    if (Date.now() - lastAuto < Number(env('AUTO_TICK_MS', '5000'))) return;
+    lastAuto = Date.now();
+    try { await Promise.race([tick(), new Promise((r) => setTimeout(r, Number(env('AUTO_TICK_WAIT_MS', '9000'))))]); } catch { /* the next read retries */ }
+  });
+
   const settings = async () => ({
     emailMode: await emailMode(), sandboxAvailable: sandboxAllowed(), clockMode: await clockMode(), classifier: classifierName(), gmailConfigured: gmailConfigured(), geminiConfigured: geminiConfigured(),
     timing: await timing(), clockOffsetMin: await clock.offsetMin(), now: (await clock.now()).toISOString(),
@@ -169,33 +181,35 @@ export async function buildApp() {
     req.raw.on('close', () => clearInterval(t));
   });
 
-  // ---- Sandbox / test API ----
-  app.post('/api/sandbox/reply', async (req, reply) => {
-    if (!(await sandboxOnly(reply))) return;
-    const b = (req.body ?? {}) as any;
-    if (!b.inviteId || typeof b.body !== 'string') return reply.code(400).send({ error: 'inviteId and body are required' });
-    const inv = await sandboxReply({ inviteId: b.inviteId, campaignId: b.campaignId, body: b.body, fromEmail: b.fromEmail, subject: b.subject, autoReply: !!b.autoReply });
-    if (!inv) return reply.code(404).send({ error: 'Invitation not found' });
-    const cur = await prisma.invitation.findUniqueOrThrow({ where: { id: inv.id } });
-    const emails = await prisma.emailMessage.findMany({ where: { invitationId: inv.id }, orderBy: { createdAt: 'asc' } });
-    return { ok: true, status: cur.status, emails: emails.map(emailOut) };
-  });
-  app.post('/api/sandbox/clock/advance', async (req, reply) => {
-    if (!(await sandboxOnly(reply))) return;
-    const minutes = Number(((req.body ?? {}) as any).minutes);
-    if (!Number.isFinite(minutes) || minutes < 0) return reply.code(400).send({ error: 'minutes must be a non-negative number' });
-    await clock.advance(minutes);
-    await tick();
-    return { now: (await clock.now()).toISOString(), clockOffsetMin: await clock.offsetMin() };
-  });
-  app.post('/api/sandbox/tick', async (_req, reply) => { if (!(await sandboxOnly(reply))) return; await tick(); return { ok: true }; });
-  app.get('/api/sandbox/outbox', async (req, reply) => {
-    if (!(await sandboxOnly(reply))) return;
-    const cid = (req.query as any).campaignId as string | undefined;
-    const ms = await prisma.emailMessage.findMany({ where: { direction: 'OUT', ...(cid ? { campaignId: cid } : {}) }, orderBy: { createdAt: 'asc' } });
-    return ms.map(emailOut);
-  });
-  app.post('/api/sandbox/reset', async (_req, reply) => { if (!(await sandboxOnly(reply))) return; await resetSandbox(); return { ok: true }; });
+  // ---- Sandbox / test API: only exists in a test deployment (ALLOW_SANDBOX=1). The live app has no simulated replies at all. ----
+  if (sandboxAllowed()) {
+    app.post('/api/sandbox/reply', async (req, reply) => {
+      if (!(await sandboxOnly(reply))) return;
+      const b = (req.body ?? {}) as any;
+      if (!b.inviteId || typeof b.body !== 'string') return reply.code(400).send({ error: 'inviteId and body are required' });
+      const inv = await sandboxReply({ inviteId: b.inviteId, campaignId: b.campaignId, body: b.body, fromEmail: b.fromEmail, subject: b.subject, autoReply: !!b.autoReply });
+      if (!inv) return reply.code(404).send({ error: 'Invitation not found' });
+      const cur = await prisma.invitation.findUniqueOrThrow({ where: { id: inv.id } });
+      const emails = await prisma.emailMessage.findMany({ where: { invitationId: inv.id }, orderBy: { createdAt: 'asc' } });
+      return { ok: true, status: cur.status, emails: emails.map(emailOut) };
+    });
+    app.post('/api/sandbox/clock/advance', async (req, reply) => {
+      if (!(await sandboxOnly(reply))) return;
+      const minutes = Number(((req.body ?? {}) as any).minutes);
+      if (!Number.isFinite(minutes) || minutes < 0) return reply.code(400).send({ error: 'minutes must be a non-negative number' });
+      await clock.advance(minutes);
+      await tick();
+      return { now: (await clock.now()).toISOString(), clockOffsetMin: await clock.offsetMin() };
+    });
+    app.post('/api/sandbox/tick', async (_req, reply) => { if (!(await sandboxOnly(reply))) return; await tick(); return { ok: true }; });
+    app.get('/api/sandbox/outbox', async (req, reply) => {
+      if (!(await sandboxOnly(reply))) return;
+      const cid = (req.query as any).campaignId as string | undefined;
+      const ms = await prisma.emailMessage.findMany({ where: { direction: 'OUT', ...(cid ? { campaignId: cid } : {}) }, orderBy: { createdAt: 'asc' } });
+      return ms.map(emailOut);
+    });
+    app.post('/api/sandbox/reset', async (_req, reply) => { if (!(await sandboxOnly(reply))) return; await resetSandbox(); return { ok: true }; });
+  }
   return app;
 }
 

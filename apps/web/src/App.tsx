@@ -54,6 +54,8 @@ function Sidebar() {
 
 export default function App() {
   useTicker();
+  const { data: appSettings } = useApi<Settings>('/api/settings');
+  const sandboxOn = appSettings?.emailMode === 'sandbox';
   return (
     <div className="md:flex min-h-screen">
       <Sidebar />
@@ -68,7 +70,7 @@ export default function App() {
           <Route path="/campaigns/:id/summary" element={<Summary />} />
           <Route path="/invites/:id" element={<InvitePage />} />
           <Route path="/mailbox" element={<Mailbox />} />
-          <Route path="/simulator" element={<Simulator />} />
+          {sandboxOn && <Route path="/simulator" element={<Simulator />} />}
           <Route path="/rules" element={<Rules />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/campaigns" replace />} />
