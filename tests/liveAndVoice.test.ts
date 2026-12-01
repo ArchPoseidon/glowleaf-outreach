@@ -43,3 +43,16 @@ describe('human-voice emails', () => {
     for (const [kind, list] of Object.entries(STOCK_OPENINGS)) for (const o of list) expect(validateOpening(o, kind), `${kind}: ${o}`).toBe(o);
   });
 });
+
+describe('price objections never close a deal', () => {
+  it('a model "decline" that only complains about the fee becomes unclear; a real refusal stays a no', async () => {
+    const { interpretReply } = await import('@glowleaf/core');
+    const decliner = { name: 'fake', classify: async () => ({ intent: 'decline', fee_inr: null, commits_to_fee: false, out_of_brief_terms: [], term_notes: '', is_auto_reply: false, confidence: 0.9 }) };
+    const state = { status: 'INVITED', standardFee: 10000, maxFee: 14000, currentOffer: 10000, pendingFee: null, agreedFee: null, counterUsed: 0, clarifyUsed: 0, reminderUsed: 0 } as any;
+    const read = (t: string) => interpretReply({ rawBody: t, subject: 'Re: [INV-201] x', state, brief: '1 Reel and 2 Stories', lastEmail: '', classifier: decliner });
+    for (const t of ['Honestly this fee feels too low for the amount of work involved.', 'That is a bit low for a reel and two stories.', 'This is not enough for the effort, can you do better?'])
+      expect((await read(t)).decision.event.type, t).toBe('UNCLEAR');
+    for (const t of ['Too low, not interested.', "Too low, I'll pass.", 'No thanks, the fee is too low for me.'])
+      expect((await read(t)).decision.event.type, t).toBe('NO');
+  });
+});

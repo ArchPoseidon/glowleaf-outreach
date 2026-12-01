@@ -122,6 +122,10 @@ export async function interpretReply(p: { rawBody: string; subject: string; head
       cls = { intent: 'question', fee_inr: null, commits_to_fee: false, out_of_brief_terms: dt.terms, term_notes: dt.notes.join(' | '), is_auto_reply: false, confidence: 1 };
       guardNote += '; keyword check found out-of-brief term(s), escalating';
     }
+    if (cls && cls.intent === 'decline' && isPriceObjectionOnly(cleaned)) {
+      cls = { ...cls, intent: 'unclear', confidence: Math.max(cls.confidence, MIN_CONFIDENCE) };
+      guardNote += '; price objection without a refusal -> unclear (ask for their number), not a decline';
+    }
     if (looksLegalThreat(cleaned) && (!cls || ['decline', 'question', 'unclear'].includes(cls.intent))) {
       cls = { intent: 'opt_out', fee_inr: null, commits_to_fee: false, out_of_brief_terms: [], term_notes: 'legal threat or harassment complaint: treated as do-not-contact', is_auto_reply: false, confidence: 1 };
       guardNote += '; legal threat -> opt-out (no further contact)';
@@ -136,6 +140,10 @@ const EXCL = /exclusiv/i;
 const ADS = /(paid ads?|ads? (usage|rights|use)\b|ad usage|usage rights?|(content|media|image|video) rights|re-?use|re-?purpos|whitelist|spark ads?|dark post|boost(ing)? (the |my )?(post|reel|video)|paid (campaigns?|promotion|partnership|media)|organic (only )?(or|and) paid|paid also|(run|use) (it|them|my|the|this)[^.?!]{0,30}(as |in |for )(your )?(an? )?ads?\b|advertis\w+)/i;
 const OTHER = /(extend the deadline|new deadline|different deadline|move the deadline|push the deadline|deadline (be |is )?(moved|extended|changed)|payment terms?|net[- ]?\d+|advance( payment)?|upfront|\d+% (in )?advance|payment in \d+ days|(\+|plus)\s*gst|gst (extra|additional|applicable|invoice|certificate)|\btds\b|extra (reel|stor(y|ies)|post|deliverable)s?|additional (reel|stor(y|ies)|post|deliverable)s?|more (reels|stories|posts)|(only|just) \d+ (reel|stor(y|ies)|post)s?|instead of (a |the |\d+ )?(reel|stor(y|ies)|post|money|the (serum|product))|different product|another product|promote your \w+ instead|(free|extra|additional|more) products? (instead|in addition|on top|as well|too)|product worth|barter|hamper|gifting|affiliate|commission|(send|need|want|get) (me )?(a |the )?(contract|nda|agreement)|contract (before|first)|\bnda\b|company registration|registration certificate|meet (in person|first)|in-person meeting|meeting first)/i;
 const NEGATED = /(\bno|\bnot|without|n't|\bzero|\bnon|free of|don'?t need|don'?t want|don'?t require)[-\s]+(\w+\s+){0,2}$/i;
+// A complaint about the fee is a negotiating move, not a refusal: it must never close the invitation on its own.
+const PRICE_OBJECTION = /(too low|bit low|quite low|very low|low for|lowball|under ?paid|not enough|less for|too little|isn'?t enough|doesn'?t cover|below my (rate|usual|fee)|can you do (better|more)|feels? low)/i;
+const REAL_REFUSAL = /(not interested|no,? thanks|no thank|(i'?ll|i will|have to|going to|gonna) pass|\bpass\b|declin|not for me|can'?t do|cannot do|won'?t do|not available|not able|not doing|count me out|i'?m out\b|not this time|no\.?$|^\s*no\b|unsubscribe|stop emailing)/i;
+export const isPriceObjectionOnly = (text: string) => PRICE_OBJECTION.test(text) && !REAL_REFUSAL.test(text);
 const LEGAL = /(legal (action|notice|proceedings)|\blawyer|\badvocate\b|sue you|consumer court|cyber ?crime|harass(ment|ing)?|\basci\b|(this is|reported as|report(ing)? (you )?(as|for)) spam|report(ing)? (you|this) to)/i;
 
 function matchAt(re: RegExp, t: string): RegExpExecArray | null {
