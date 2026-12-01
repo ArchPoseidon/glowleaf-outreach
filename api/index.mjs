@@ -1351,24 +1351,31 @@ async function uploadRoster(buf, fileName, actor = "manager") {
     await dispatchAll(planned);
     return { campaignId: campaign.id, valid: false, problems: result.problems, managersEmailed: managers };
   }
-  await prisma.$transaction(async (tx) => {
-    const byCid = /* @__PURE__ */ new Map();
-    for (const c of result.creators) {
-      const cr = await tx.creator.upsert({
-        where: { email: c.email.toLowerCase() },
-        create: { externalId: c.creatorId, name: c.name, email: c.email.toLowerCase(), niche: c.niche, standardFee: Math.round(c.standardFee), maxFee: Math.round(c.maxFee) },
-        update: { externalId: c.creatorId, name: c.name, niche: c.niche, standardFee: Math.round(c.standardFee), maxFee: Math.round(c.maxFee) }
-      });
-      byCid.set(c.creatorId.toLowerCase(), cr.id);
-    }
-    const credit = new Map(result.creators.map((c) => [c.creatorId.toLowerCase(), c]));
-    for (const i of result.invitations) {
-      const c = credit.get(i.creatorId.toLowerCase());
-      await tx.invitation.create({
-        data: { code: i.inviteId, campaignId: campaign.id, creatorId: byCid.get(i.creatorId.toLowerCase()), product: i.product, deliverables: i.deliverables, postingDeadline: new Date(i.postingDeadline), managerEmail: i.managerEmail, standardFee: Math.round(c.standardFee), maxFee: Math.round(c.maxFee), currentOffer: Math.round(c.standardFee) }
-      });
-    }
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      const byCid = /* @__PURE__ */ new Map();
+      for (const c of result.creators) {
+        const cr = await tx.creator.upsert({
+          where: { email: c.email.toLowerCase() },
+          create: { externalId: c.creatorId, name: c.name, email: c.email.toLowerCase(), niche: c.niche, standardFee: Math.round(c.standardFee), maxFee: Math.round(c.maxFee) },
+          update: { externalId: c.creatorId, name: c.name, niche: c.niche, standardFee: Math.round(c.standardFee), maxFee: Math.round(c.maxFee) }
+        });
+        byCid.set(c.creatorId.toLowerCase(), cr.id);
+      }
+      const credit = new Map(result.creators.map((c) => [c.creatorId.toLowerCase(), c]));
+      for (const i of result.invitations) {
+        const c = credit.get(i.creatorId.toLowerCase());
+        await tx.invitation.create({
+          data: { code: i.inviteId, campaignId: campaign.id, creatorId: byCid.get(i.creatorId.toLowerCase()), product: i.product, deliverables: i.deliverables, postingDeadline: new Date(i.postingDeadline), managerEmail: i.managerEmail, standardFee: Math.round(c.standardFee), maxFee: Math.round(c.maxFee), currentOffer: Math.round(c.standardFee) }
+        });
+      }
+    });
+  } catch (e) {
+    const problems = [{ check: "SAVE", message: "The roster passed every check but could not be saved.", fix: "Upload the file again. If it keeps failing, check the database connection." }];
+    await prisma.campaign.update({ where: { id: campaign.id }, data: { status: "VALIDATION_FAILED", problems } });
+    await audit(actor, "roster_save_failed", { error: e.message.slice(0, 300) }, { campaignId: campaign.id });
+    return { campaignId: campaign.id, valid: false, problems, managersEmailed: [] };
+  }
   return getValidation(campaign.id);
 }
 async function getValidation(campaignId) {
