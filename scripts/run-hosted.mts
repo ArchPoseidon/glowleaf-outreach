@@ -18,7 +18,7 @@ const log = (m: string) => console.log(`[${String(Math.round((Date.now() - t0) /
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ---- owner session ----
-const u = await fetch(`${BASE}/api/unlock?key=${encodeURIComponent(fs.readFileSync(KEYFILE, 'utf8').trim())}`);
+const u = await fetch(`${BASE}/api/unlock?key=${encodeURIComponent(fs.existsSync(KEYFILE) ? fs.readFileSync(KEYFILE, 'utf8').trim() : '')}`);
 if (!u.ok) throw new Error('unlock failed ' + u.status);
 const cookie = (u.headers.get('set-cookie') ?? '').split(';')[0];
 const call = async (method: string, path: string, body?: unknown, raw?: BodyInit, headers: Record<string, string> = {}) => {
@@ -52,7 +52,8 @@ log('launched: real invitations are going out');
 
 // ---- drive the deployed worker loop (Vercel has no always-on worker) ----
 let stop = false;
-(async () => { while (!stop) { try { await call('POST', '/api/tick'); } catch { /* retry next round */ } await sleep(3000); } })();
+if (!process.env.NO_TICK) (async () => { while (!stop) { try { await call('POST', '/api/tick'); } catch { /* retry next round */ } await sleep(3000); } })();
+else log('NO_TICK: no dashboard and no tick calls; the app must move on its own when the campaign is read');
 const state = async () => (await call('GET', `/api/campaigns/${cid}/state`)).body;
 const invOf = async (code: string) => (await state()).invitations.find((i: any) => i.code === code);
 for (let k = 0; k < 60; k++) { const s = await state(); if (s.invitations.every((i: any) => i.emails.some((e: any) => e.kind === 'invite' && e.status === 'SENT'))) break; await sleep(2000); }
@@ -112,7 +113,7 @@ for (const r of rows) {
   for (const e of r.inv.emails) md += `**${e.direction === 'IN' ? 'Creator' : e.kind === 'escalation' ? 'Escalation to manager' : 'Glowleaf (' + e.kind + ')'}** · ${e.subject}\n\n> ${e.body.trim().split('\n').join('\n> ')}\n\n`;
 }
 md += `## Summary emailed to the manager\n\n\`\`\`\n${summ?.text ?? '(not sent)'}\n\`\`\`\n`;
-fs.writeFileSync('docs/live-run-hosted.md', md);
+fs.writeFileSync(process.env.OUT_MD ?? 'docs/live-run-hosted.md', md);
 smtp.close();
 console.log(`\nhosted live run: ${rows.filter((r) => r.ok).length}/${rows.length} passed`);
 process.exit(rows.every((r) => r.ok) ? 0 : 1);

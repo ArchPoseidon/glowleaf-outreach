@@ -52,9 +52,15 @@ export async function pollGmail(handle: (m: InboundMail) => Promise<void>, since
       const uids = (await client.search({ seen: false, since }, { uid: true })) || [];
       if (uids.length) {
         // One IMAP command fetches every new message (many small round trips to Gmail cost ~1s each, which used to add up to a minute).
+        // Two light commands: dates first (tiny), then full messages only for mail that arrived after the cut-off.
+        // (IMAP's SINCE is day-granular, so a busy day's older unread mail, such as bounce notices, must not be downloaded every poll.)
+        const fresh: number[] = [];
+        for await (const m of client.fetch(uids, { uid: true, internalDate: true }, { uid: true })) {
+          if (m.internalDate && new Date(m.internalDate as any).getTime() >= since.getTime()) fresh.push(m.uid);
+        }
         const raw: { uid: number; source: Buffer; at: number }[] = [];
-        for await (const m of client.fetch(uids, { uid: true, internalDate: true, source: true }, { uid: true })) {
-          if (m.source && m.internalDate && new Date(m.internalDate as any).getTime() >= since.getTime()) raw.push({ uid: m.uid, source: m.source, at: new Date(m.internalDate as any).getTime() });
+        if (fresh.length) for await (const m of client.fetch(fresh, { uid: true, internalDate: true, source: true }, { uid: true })) {
+          if (m.source) raw.push({ uid: m.uid, source: m.source, at: new Date(m.internalDate as any).getTime() });
         }
         const batch: { uid: number; mail: InboundMail }[] = [];
         const ownUids: number[] = [];

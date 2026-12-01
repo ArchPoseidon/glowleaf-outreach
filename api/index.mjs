@@ -876,9 +876,13 @@ async function pollGmail(handle, since, isOwn = async () => false) {
     try {
       const uids = await client.search({ seen: false, since }, { uid: true }) || [];
       if (uids.length) {
+        const fresh = [];
+        for await (const m of client.fetch(uids, { uid: true, internalDate: true }, { uid: true })) {
+          if (m.internalDate && new Date(m.internalDate).getTime() >= since.getTime()) fresh.push(m.uid);
+        }
         const raw = [];
-        for await (const m of client.fetch(uids, { uid: true, internalDate: true, source: true }, { uid: true })) {
-          if (m.source && m.internalDate && new Date(m.internalDate).getTime() >= since.getTime()) raw.push({ uid: m.uid, source: m.source, at: new Date(m.internalDate).getTime() });
+        if (fresh.length) for await (const m of client.fetch(fresh, { uid: true, internalDate: true, source: true }, { uid: true })) {
+          if (m.source) raw.push({ uid: m.uid, source: m.source, at: new Date(m.internalDate).getTime() });
         }
         const batch = [];
         const ownUids = [];
@@ -1981,7 +1985,6 @@ async function buildApp() {
     if (await emailMode() === "gmail" && !gmailConfigured()) return reply.code(409).send({ error: "Connect Gmail before launching: set GMAIL_USER and GMAIL_APP_PASSWORD." });
     try {
       await launchCampaign(req.params.id);
-      await tick();
       return { ok: true };
     } catch (e) {
       if (e instanceof LaunchError) return reply.code(409).send({ error: e.message });

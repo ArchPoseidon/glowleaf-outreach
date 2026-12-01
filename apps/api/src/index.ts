@@ -126,7 +126,8 @@ export async function buildApp() {
   app.get('/api/campaigns/:id/validation', async (req, reply) => { try { return await getValidation((req.params as any).id); } catch { return nf(reply); } });
   app.post('/api/campaigns/:id/launch', async (req, reply) => {
     if ((await emailMode()) === 'gmail' && !gmailConfigured()) return reply.code(409).send({ error: 'Connect Gmail before launching: set GMAIL_USER and GMAIL_APP_PASSWORD.' });
-    try { await launchCampaign((req.params as any).id); await tick(); return { ok: true }; }
+    // Launch sends the invitations itself; mail checks and timers run on the next read or tick, so this returns quickly.
+    try { await launchCampaign((req.params as any).id); return { ok: true }; }
     catch (e) { if (e instanceof LaunchError) return reply.code(409).send({ error: e.message }); return reply.code(404).send({ error: 'Not found' }); }
   });
   app.get('/api/campaigns/:id', async (req, reply) => (await campaignDetail((req.params as any).id)) ?? nf(reply));
