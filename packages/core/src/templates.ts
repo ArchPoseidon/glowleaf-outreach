@@ -24,7 +24,7 @@ function offerBlock(c: TemplateCtx, fee: string, heading = 'The offer'): string 
   return [
     heading,
     ...(c.campaign ? [`• Campaign: ${c.campaign}`] : []),
-    `• Product: ${c.product}`,
+    ...(c.product && c.product !== c.campaign ? [`• Product: ${c.product}`] : []),
     `• Deliverables: ${c.deliverables}`,
     `• Posting deadline: ${c.deadline}`,
     ...(fee ? [`• Fee: ${fee}`] : []),
