@@ -1,0 +1,94 @@
+{
+ "at": "2026-12-01T11:40:07.710Z",
+ "results": [
+  {
+   "code": "INV-001",
+   "scenario": "plain yes",
+   "expect": "CONFIRMED @12000",
+   "got": "CONFIRMED @12000",
+   "latencyS": [
+    15.6
+   ],
+   "ok": true
+  },
+  {
+   "code": "INV-002",
+   "scenario": "asks above standard, then confirms",
+   "expect": "CONFIRMED @11000",
+   "got": "CONFIRMED @11000",
+   "latencyS": [
+    14,
+    19.5
+   ],
+   "ok": true
+  },
+  {
+   "code": "INV-003",
+   "scenario": "above max, counter, accepts max",
+   "expect": "CONFIRMED @18000",
+   "got": "CONFIRMED @18000",
+   "latencyS": [
+    14.7,
+    19.6
+   ],
+   "ok": true
+  },
+  {
+   "code": "INV-004",
+   "scenario": "above max twice",
+   "expect": "DECLINED",
+   "got": "DECLINED",
+   "latencyS": [
+    18.1,
+    15.5
+   ],
+   "ok": true
+  },
+  {
+   "code": "INV-005",
+   "scenario": "exclusivity",
+   "expect": "ESCALATED",
+   "got": "ESCALATED",
+   "latencyS": [
+    14.9
+   ],
+   "ok": true
+  },
+  {
+   "code": "INV-006",
+   "scenario": "opt-out",
+   "expect": "DECLINED",
+   "got": "DECLINED",
+   "latencyS": [
+    16.3
+   ],
+   "ok": true
+  },
+  {
+   "code": "INV-007",
+   "scenario": "unclear then yes",
+   "expect": "CONFIRMED @11000",
+   "got": "CONFIRMED @11000",
+   "latencyS": [
+    0,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "code": "INV-008",
+   "scenario": "fee ask + ad rights",
+   "expect": "ESCALATED",
+   "got": "ESCALATED",
+   "latencyS": [
+    18.6
+   ],
+   "ok": true
+  }
+ ],
+ "blocked": 0,
+ "emailsAfterOptOut": 0,
+ "escalationEmails": 2,
+ "medianLatencySeconds": 16.3,
+ "summary": null
+}

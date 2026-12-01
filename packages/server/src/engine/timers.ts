@@ -38,7 +38,8 @@ export async function tick(): Promise<void> {
       // Cut-off: never read mail that was in the inbox before Gmail mode was switched on.
       let since = await getSetting('gmailSince', '');
       if (!since) { since = new Date().toISOString(); await setSetting('gmailSince', since); }
-      try { await pollGmail(async (m) => { await ingestInbound(m); }, new Date(since), async (id) => !!(await prisma.emailMessage.findFirst({ where: { messageId: id, direction: 'OUT' }, select: { id: true } }))); }
+      const pollStart = Date.now();
+      try { const n = await pollGmail(async (m) => { await ingestInbound(m); }, new Date(since), async (id) => !!(await prisma.emailMessage.findFirst({ where: { messageId: id, direction: 'OUT' }, select: { id: true } }))); if (n && env('DEBUG_POLL')) console.log(`[poll] ${n} new message(s) handled in ${Date.now() - pollStart}ms`); }
       catch (e) { await audit('system', 'imap_poll_failed', { error: (e as Error).message }); }
     }
   }
