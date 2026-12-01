@@ -101,8 +101,10 @@ export function decide(s: InviteState, c: Classification | null, opts: { isAuto:
 
 /** The whole read-a-reply step, shared by the live pipeline and the test runner so tests exercise production logic. */
 export async function interpretReply(p: { rawBody: string; subject: string; headers?: Record<string, string>; state: InviteState; brief: string; lastEmail: string; classifier: ReplyClassifier }) {
-  const cleaned = cleanReply(p.rawBody);
-  const isAuto = looksAutoReply(p.subject, cleaned, p.headers ?? {});
+  let cleaned = cleanReply(p.rawBody);
+  if (cleaned.length > 6000) cleaned = cleaned.slice(0, 6000); // a huge reply is read by its first 6,000 characters
+  // An empty reply (nothing but quoted text or a signature) is not a reply: it is stored and ignored, like an auto-reply.
+  const isAuto = cleaned.trim().length === 0 || looksAutoReply(p.subject, cleaned, p.headers ?? {});
   const input: ClassifierInput = { cleanedBody: cleaned, lastEmail: p.lastEmail, offeredFee: p.state.currentOffer, brief: p.brief };
   let output: unknown = null;
   let error: string | null = null;

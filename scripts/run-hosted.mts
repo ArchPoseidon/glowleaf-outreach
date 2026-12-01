@@ -40,7 +40,7 @@ const picks = CODES.map((c) => SCENARIOS.find((s) => s.code === c)!).filter(Bool
 const sheet = await buildSheetFrom(picks, CAMPAIGN, alias, MANAGER);
 fs.mkdirSync('fixtures/mock', { recursive: true }); fs.writeFileSync('fixtures/mock/Glowleaf_Live_Test.xlsx', sheet);
 const fd = new FormData(); fd.append('file', new Blob([new Uint8Array(sheet)]), 'Glowleaf_Live_Test.xlsx');
-const up = await call('POST', '/api/campaigns/upload', undefined, fd);
+const up = await call('POST', '/api/campaigns/upload?mode=live', undefined, fd);
 if (up.status !== 200 || !up.body.valid) throw new Error('upload failed ' + JSON.stringify(up.body).slice(0, 400));
 const cid = up.body.campaignId as string;
 log(`uploaded "${CAMPAIGN}" (${up.body.preview.invitations.length} creators) to the deployed app`);

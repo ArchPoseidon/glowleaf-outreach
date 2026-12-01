@@ -1,11 +1,11 @@
-# Judge-style end-to-end run against https://glowleaf-judges.vercel.app
+# Judge-style end-to-end run against https://glowleaf-outreach-cyan.vercel.app
 
-2026-12-01 17:10 UTC. Every call went through the public HTTP test API, with live Gemini reading the replies. 107/107 checks passed.
+2026-12-01 18:01 UTC. Every call went through the public HTTP test API, with live Gemini reading the replies. 107/107 checks passed.
 
 | Area | Check | Result |
 |---|---|---|
-| setup | sandbox test API available | pass |
-| setup | cannot be switched to real Gmail | pass |
+| setup | test API available and campaigns default to a test run (no real email) | pass |
+| setup | an unknown mode is rejected | pass |
 | setup | reset | pass |
 | S20 bad roster | V1 rejected with its own problem | pass |
 | S20 bad roster | V1 cannot launch | pass |

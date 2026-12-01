@@ -218,8 +218,9 @@ export async function buildApp() {
     });
     app.post('/api/sandbox/clock/advance', async (req, reply) => {
       if (!(await sandboxOnly(reply))) return;
-      const minutes = Number(((req.body ?? {}) as any).minutes);
-      if (!Number.isFinite(minutes) || minutes < 0) return reply.code(400).send({ error: 'minutes must be a non-negative number' });
+      const rawMinutes = ((req.body ?? {}) as any).minutes;
+      const minutes = rawMinutes === null || rawMinutes === undefined || rawMinutes === '' || typeof rawMinutes === 'boolean' ? NaN : Number(rawMinutes);
+      if (!Number.isFinite(minutes) || minutes < 0 || minutes > 100_000) return reply.code(400).send({ error: 'minutes must be a number between 0 and 100000' });
       const offset = await advanceTestClock(minutes); // test campaigns only; live campaigns keep real time
       await tick();
       return { now: (await clock.now()).toISOString(), clockOffsetMin: offset, appliesTo: 'test campaigns' };

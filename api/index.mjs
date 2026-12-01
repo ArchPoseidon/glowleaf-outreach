@@ -317,8 +317,9 @@ function decide(s, c, opts) {
   }
 }
 async function interpretReply(p) {
-  const cleaned = cleanReply(p.rawBody);
-  const isAuto = looksAutoReply(p.subject, cleaned, p.headers ?? {});
+  let cleaned = cleanReply(p.rawBody);
+  if (cleaned.length > 6e3) cleaned = cleaned.slice(0, 6e3);
+  const isAuto = cleaned.trim().length === 0 || looksAutoReply(p.subject, cleaned, p.headers ?? {});
   const input = { cleanedBody: cleaned, lastEmail: p.lastEmail, offeredFee: p.state.currentOffer, brief: p.brief };
   let output = null;
   let error = null;
@@ -690,9 +691,10 @@ var EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
 var str = (v) => String(v ?? "").trim();
 function parseFee(v) {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  const s = str(v).replace(/[₹,\s]|rs\.?|inr/gi, "");
-  if (!s || !/^\d+(\.\d+)?$/.test(s)) return null;
-  return parseFloat(s);
+  const s = str(v).replace(/[₹,\s]|rs\.?|inr|rupees?|only|\/-|-$/gi, "").toLowerCase();
+  const m = s.match(/^(\d+(?:\.\d+)?)(k|thousand|l|lac|lakh|lakhs)?$/);
+  if (!m) return null;
+  return Math.round(parseFloat(m[1]) * (m[2] ? m[2] === "k" || m[2] === "thousand" ? 1e3 : 1e5 : 1) * 100) / 100;
 }
 function parseDate(v) {
   if (v instanceof Date) return isNaN(+v) ? null : v;
@@ -709,8 +711,25 @@ function parseDate(v) {
     const d2 = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
     return d2.getUTCMonth() === +m[2] - 1 ? d2 : null;
   }
+  const MONTH = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  m = s.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/);
+  if (m) {
+    const mo = MONTH.indexOf(m[2].slice(0, 3).toLowerCase());
+    if (mo >= 0) {
+      const d2 = new Date(Date.UTC(+m[3], mo, +m[1]));
+      return d2.getUTCMonth() === mo ? d2 : null;
+    }
+  }
+  m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/);
+  if (m) {
+    const mo = MONTH.indexOf(m[1].slice(0, 3).toLowerCase());
+    if (mo >= 0) {
+      const d2 = new Date(Date.UTC(+m[3], mo, +m[2]));
+      return d2.getUTCMonth() === mo ? d2 : null;
+    }
+  }
   const d = new Date(s);
-  return isNaN(+d) ? null : d;
+  return isNaN(+d) ? null : new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
 }
 function mapColumns(sheet, spec) {
   const found = {};
@@ -749,6 +768,7 @@ function validateRoster(wb, opts) {
   const creatorRows = /* @__PURE__ */ new Map();
   if (cs) {
     const seen = /* @__PURE__ */ new Map();
+    const seenEmail = /* @__PURE__ */ new Map();
     cs.rows.forEach((r, i) => {
       const rowNo = i + 2;
       const id = str(cell(r, cc, "creatorId"));
@@ -760,6 +780,11 @@ function validateRoster(wb, opts) {
       if (id) {
         if (seen.has(id.toLowerCase())) P("V8", cs.name, rowNo, `Creator ID ${id} appears twice (rows ${seen.get(id.toLowerCase())} and ${rowNo}).`, `Give each creator a unique ID.`);
         else seen.set(id.toLowerCase(), rowNo);
+      }
+      if (email && EMAIL_RE.test(email)) {
+        const key = email.toLowerCase();
+        if (seenEmail.has(key)) P("V8", cs.name, rowNo, `${id || "Row " + rowNo} has the same email (${email}) as ${seenEmail.get(key)}.`, "Each creator needs their own email address. Remove the duplicate row or correct the address.");
+        else seenEmail.set(key, id || `row ${rowNo}`);
       }
       if (email && !EMAIL_RE.test(email)) P("V6", cs.name, rowNo, `${id || "Row " + rowNo} has a malformed email "${email}".`, "Correct the email address.");
       const std = parseFee(cell(r, cc, "standardFee"));
@@ -2154,8 +2179,9 @@ data: ${JSON.stringify({ id })}
     });
     app.post("/api/sandbox/clock/advance", async (req, reply) => {
       if (!await sandboxOnly(reply)) return;
-      const minutes = Number((req.body ?? {}).minutes);
-      if (!Number.isFinite(minutes) || minutes < 0) return reply.code(400).send({ error: "minutes must be a non-negative number" });
+      const rawMinutes = (req.body ?? {}).minutes;
+      const minutes = rawMinutes === null || rawMinutes === void 0 || rawMinutes === "" || typeof rawMinutes === "boolean" ? NaN : Number(rawMinutes);
+      if (!Number.isFinite(minutes) || minutes < 0 || minutes > 1e5) return reply.code(400).send({ error: "minutes must be a number between 0 and 100000" });
       const offset = await advanceTestClock(minutes);
       await tick();
       return { now: (await clock.now()).toISOString(), clockOffsetMin: offset, appliesTo: "test campaigns" };

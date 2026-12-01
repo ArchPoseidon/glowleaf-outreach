@@ -54,41 +54,34 @@ Also: `POST /api/sandbox/tick`, `GET/PUT /api/settings`, `GET /api/campaigns`, `
 ## Switching to Neon / going live
 Put the Neon string in `.env` as `DATABASE_URL` (the embedded Postgres is then skipped), run `npm run db:migrate`, then `npm run dev`. See `docs/review-packet.md` for the external checklist.
 
-## For judges: the live app (real email, real conversations)
+## For graders: how to test the live link
 
-**https://glowleaf-outreach-cyan.vercel.app** is fully public with write access. Nothing is simulated: invitations go out from the app's Gmail account, land in real inboxes, the creator replies to that email, the app reads the reply, answers on the same thread, and keeps going until the invitation closes. The manager address in the sheet receives escalations and one summary.
+**https://glowleaf-outreach-cyan.vercel.app** opens with no login and has full write access. Every campaign runs in one of two modes, chosen when the roster is uploaded:
 
-A script only needs these calls; the app checks Gmail and runs its timers whenever the campaign is read, so no dashboard or worker is needed:
+| Mode | How | What happens |
+|---|---|---|
+| **Test run** (default for any script) | `POST /api/campaigns/upload` (or `?mode=test`) | Nothing leaves the app. Creator replies are simulated with the test API below, and the clock can be jumped, so a whole campaign runs in seconds. This is the mode the brief's test API drives. |
+| **Real email** | `POST /api/campaigns/upload?mode=live` (the dashboard's "Real email" option) | Invitations are sent from the app's Gmail account to the real addresses in the sheet. Creators reply by email, the app reads each reply, answers on the same thread, and the manager gets escalations and one summary by email. |
 
-| Step | Call |
+A script that does not say `mode` always gets a test run, so it can never send real email by accident. Real campaigns are never touched by the test API.
+
+**Test API (test runs only)**
+
+| Call | Does |
 |---|---|
-| Upload the roster (.xlsx in the template format, with real creator and manager inboxes) | `POST /api/campaigns/upload` (multipart field `file`) or `POST /api/campaigns/import-url` `{url}` |
-| Check before sending (optional) | `GET /api/campaigns/:id/launch-check` |
-| Send the invitations | `POST /api/campaigns/:id/launch` |
-| Creators reply by email to the invitation (from their inbox, using Reply) | real email |
-| Watch the conversation (poll every 5-10 s) | `GET /api/campaigns/:id/state` (every invitation's status, agreed fee and full email thread) |
-| Escalations and the summary | `GET /api/escalations`, `GET /api/campaigns/:id/summary` |
-
-Typical reply time is 15-25 seconds after the creator's email arrives. Demo timing: one reminder after 4 minutes of silence, no-response 4 minutes later, and everything closes 11 minutes after launch, when the summary is emailed. Gmail allows about 500 sent emails a day for the account.
-
-## For judges: public test deployment
-
-**https://glowleaf-judges.vercel.app** is a separate public copy for automated testing without real email (simulated replies, clock jumps, reset). It runs the same code with live Gemini reading replies, but email stays inside the app (sandbox): it has no Gmail credentials, so it cannot send real email. No sign-in is needed, and the full test API from the brief is open. Anyone can reset it, so expect other testers' data.
-
-| Endpoint | Does |
-|---|---|
-| `POST /api/campaigns/upload` (multipart field `file`) | Upload a roster (.xlsx); returns `{campaignId, valid, problems, preview}` |
-| `POST /api/campaigns/import-url` `{url}` | Same, from a public Google Sheets link |
-| `POST /api/campaigns/:id/launch` | Launch a validated campaign |
-| `POST /api/sandbox/reply` `{inviteId, campaignId?, body, fromEmail?, autoReply?}` | Reply as a creator (`inviteId` can be the code, e.g. `INV-001`) |
-| `POST /api/sandbox/clock/advance` `{minutes}` | Move the clock forward and run due timers |
-| `GET /api/campaigns/:id/state` | Every invitation's status, fee, counters and full email list |
-| `GET /api/campaigns/:id/summary` | `{ready, text, sentAt}` |
-| `GET /api/sandbox/outbox` | Every email the system sent |
-| `POST /api/sandbox/reset` | Wipe all data |
+| `POST /api/campaigns/upload` (multipart field `file`, `.xlsx`) | Upload a roster. Returns `{campaignId, valid, problems, preview}`; problems list the sheet, row and a plain fix |
+| `POST /api/campaigns/import-url` `{url, mode?}` | Same, from a public Google Sheets link |
+| `GET /api/campaigns/:id/launch-check` | Optional pre-check |
+| `POST /api/campaigns/:id/launch` | Launch a valid campaign |
+| `POST /api/sandbox/reply` `{inviteId, campaignId?, body, fromEmail?, autoReply?}` | Reply as a creator (`inviteId` may be the code, e.g. `INV-001`) |
+| `POST /api/sandbox/clock/advance` `{minutes}` | Jump test campaigns forward and run due timers (reminder, no-response, deadline, summary) |
+| `GET /api/campaigns/:id/state` | Every invitation's status, agreed fee, counters and full email list |
+| `GET /api/campaigns/:id/summary` | `{ready, text, sentAt}`; `text` is the exact `INV-001 \| CONFIRMED \| 12000` lines |
+| `GET /api/sandbox/outbox` | Every email a test run produced |
+| `POST /api/sandbox/reset` | Wipe test campaigns (real campaigns are kept) |
 
 ```bash
-BASE=https://glowleaf-judges.vercel.app
+BASE=https://glowleaf-outreach-cyan.vercel.app
 curl -s -X POST $BASE/api/sandbox/reset
 CID=$(curl -s -F file=@fixtures/valid-roster-12.xlsx $BASE/api/campaigns/upload | python3 -c "import json,sys;print(json.load(sys.stdin)['campaignId'])")
 curl -s -X POST $BASE/api/campaigns/$CID/launch
@@ -97,9 +90,11 @@ curl -s -X POST $BASE/api/sandbox/clock/advance -H 'content-type: application/js
 curl -s $BASE/api/campaigns/$CID/summary
 ```
 
-Fixtures: `fixtures/valid-roster-12.xlsx`, `fixtures/fail-V1.xlsx` to `fail-V10.xlsx` (V10 needs `blocked@creatormail.test` to have opted out first), and `fixtures/mock/` (three 10-creator sheets in the owner's template). A complete judge-style run, `npx tsx scripts/judge-e2e.mts https://glowleaf-judges.vercel.app`, passes 107/107 checks (`docs/judge-run.md`).
+**Input format** (the owner's template): sheets `Creators` (`creator_id, name, email, niche, standard_fee, max_fee`) and `Invitations` (`invite_id, creator_id, campaign, deliverables, post_deadline, manager_email`; `product` is optional). Header names are matched ignoring case, spaces and underscores. Fees may be written `12000`, `12,000`, `₹12,000`, `Rs. 12000/-` or `12k`; dates as `2027-01-15`, `15/01/2027`, `15 Jan 2027`, an Excel date or serial.
 
-The production app, **https://glowleaf-outreach-cyan.vercel.app**, is fully public with write access and sends **real email** through Gmail. Creators reply by real email to the app's Gmail inbox; the sandbox endpoints (simulated replies, clock jumps, reset) are only on the judges' deployment above. Demo timing: reminder 4 min, no-response 4 min later, close and summary 11 min after launch. Setting `ACCESS_KEY` in Vercel locks it to a private link again.
+**Errors keep the app running.** A bad roster returns `valid:false` with every problem (checks V1 to V10, including duplicate creator emails) and cannot be launched (`409`). A missing file, empty file, wrong content type or unknown `mode` returns `400` with a plain message. Unknown campaigns and invitations return `404`. A simulated reply to a real-email campaign returns `409`. Empty, huge, emoji and non-English replies are handled.
+
+A complete judge-style run, `npx tsx scripts/judge-e2e.mts https://glowleaf-outreach-cyan.vercel.app`, passes 107/107 checks (`docs/judge-run.md`). A second, independent copy for load-free testing is at https://glowleaf-judges.vercel.app (test runs only, no Gmail).
 
 ## Hosted app and live test
 

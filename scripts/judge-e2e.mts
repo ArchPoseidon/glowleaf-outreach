@@ -24,8 +24,8 @@ const upload = async (buf: Buffer, name: string) => { const fd = new FormData();
 
 log(`target ${BASE}`);
 const settings = (await call('GET', '/api/settings')).body;
-ok('setup', 'sandbox test API available', settings.emailMode === 'sandbox', JSON.stringify(settings).slice(0, 80));
-ok('setup', 'cannot be switched to real Gmail', (await call('PUT', '/api/settings', { emailMode: 'gmail' })).status === 400);
+ok('setup', 'test API available and campaigns default to a test run (no real email)', settings.testCampaignsEnabled !== false && (settings.defaultCampaignMode ?? 'test') === 'test', JSON.stringify(settings).slice(0, 120));
+ok('setup', 'an unknown mode is rejected', (await call('POST', '/api/campaigns/import-url', { url: 'https://docs.google.com/spreadsheets/d/abcdefghijklmnopqrstuvwxyz/edit', mode: 'banana' })).status === 400);
 ok('setup', 'reset', (await call('POST', '/api/sandbox/reset')).status === 200);
 
 // ---- S20: bad rosters V1..V9 (fixtures shipped in the repo) ----
