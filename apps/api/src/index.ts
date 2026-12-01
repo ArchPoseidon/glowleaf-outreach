@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import Fastify from 'fastify';
 import multipart from '@fastify/multipart';
 import cors from '@fastify/cors';
@@ -14,6 +15,25 @@ export async function buildApp() {
   // Accept POSTs that declare JSON but send no body (common for launch/reset/tick from test scripts).
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
     try { done(null, body ? JSON.parse(body as string) : {}); } catch (e) { (e as any).statusCode = 400; done(e as Error, undefined); }
+  });
+
+  // Private-link gate (no accounts). When ACCESS_KEY is set, every API call except health needs the key, carried in a cookie that
+  // /api/unlock?key=... sets once. Leave ACCESS_KEY empty for local development.
+  const accessKey = env('ACCESS_KEY', '');
+  const same = (a: unknown, b: string) => typeof a === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  app.addHook('onRequest', async (req, reply) => {
+    if (!accessKey) return;
+    const path = req.url.split('?')[0];
+    if (path === '/api/health' || path === '/api/unlock' || !path.startsWith('/api/')) return;
+    const jar: Record<string, string> = {};
+    for (const part of (req.headers.cookie ?? '').split(';')) { const i = part.indexOf('='); if (i > 0) jar[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); }
+    if (!same(jar.glowleaf_key ?? req.headers['x-access-key'], accessKey)) return reply.code(401).send({ error: 'This app is private. Open it from your private link (the one ending in ?key=…).' });
+  });
+  app.get('/api/unlock', async (req, reply) => {
+    if (!accessKey) return { ok: true, open: true };
+    if (!same((req.query as any).key, accessKey)) return reply.code(401).send({ error: 'That key is not right.' });
+    reply.header('Set-Cookie', `glowleaf_key=${encodeURIComponent(accessKey)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`);
+    return { ok: true };
   });
 
   const settings = async () => ({
