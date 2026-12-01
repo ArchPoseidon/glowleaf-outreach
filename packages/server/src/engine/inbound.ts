@@ -1,4 +1,4 @@
-import { cleanReply, looksAutoReply, guard, decide, stubClassifier, type InviteState, type ReplyClassifier, type Status } from '@glowleaf/core';
+import { interpretReply, stubClassifier, type InviteState, type ReplyClassifier, type Status } from '@glowleaf/core';
 import { prisma } from '../db.js';
 import { clock } from '../clock.js';
 import { audit } from '../audit.js';
@@ -68,26 +68,15 @@ export async function processInbound(messageDbId: string, headers: Record<string
     await applyEvent(inv.id, { type: 'MESSAGE' }, { actor: 'creator' });
     return;
   }
-  const cleaned = cleanReply(msg.body);
   const lastOut = await prisma.emailMessage.findFirst({ where: { invitationId: inv.id, direction: 'OUT' }, orderBy: { createdAt: 'desc' } });
-  const input = { cleanedBody: cleaned, lastEmail: lastOut?.body ?? '', offeredFee: inv.currentOffer, brief: inv.deliverables };
   const state: InviteState = { status: inv.status as Status, standardFee: inv.standardFee, maxFee: inv.maxFee, currentOffer: inv.currentOffer, pendingFee: inv.pendingFee, agreedFee: inv.agreedFee, counterUsed: inv.counterUsed, clarifyUsed: inv.clarifyUsed, reminderUsed: inv.reminderUsed };
-  const isAuto = looksAutoReply(msg.subject, cleaned, headers);
   const classifier = getClassifier();
-  let output: unknown = null;
-  let error: string | null = null;
-  let cls = null as ReturnType<typeof guard>['c'];
-  let gnote = 'auto-reply: classifier skipped';
-  if (!isAuto) {
-    try { output = await classifier.classify(input); const g = guard(output, cleaned); cls = g.c; gnote = g.note; }
-    catch (e) {
-      error = (e as Error).message; gnote = `classifier error -> unclear: ${error}`;
-      await prisma.invitation.update({ where: { id: inv.id }, data: { flagged: true, flagReason: `Classifier error: ${error}` } });
-    }
-  }
-  const d = decide(state, cls, { isAuto, brief: inv.deliverables });
+  const r = await interpretReply({ rawBody: msg.body, subject: msg.subject, headers, state, brief: inv.deliverables, lastEmail: lastOut?.body ?? '', classifier });
+  if (r.error) await prisma.invitation.update({ where: { id: inv.id }, data: { flagged: true, flagReason: `Classifier error: ${r.error}` } });
+  const cleaned = r.cleaned;
+  const d = r.decision;
   await prisma.classifierRun.create({
-    data: { invitationId: inv.id, messageId: messageDbId, adapter: classifier.name, input: { ...input, rawBody: msg.body, subject: msg.subject } as any, output: (output ?? undefined) as any, decision: { event: d.event, note: `${gnote}; ${d.note}` } as any, error, at: await clock.now() },
+    data: { invitationId: inv.id, messageId: messageDbId, adapter: classifier.name, input: { ...r.input, rawBody: msg.body, subject: msg.subject } as any, output: (r.output ?? undefined) as any, decision: { event: d.event, note: `${r.guardNote}; ${d.note}` } as any, error: r.error, at: await clock.now() },
   });
   await applyEvent(inv.id, d.event, { actor: 'creator', inbound: { id: messageDbId, from: msg.fromEmail, body: cleaned } });
 }

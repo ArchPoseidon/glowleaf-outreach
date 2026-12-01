@@ -12,7 +12,11 @@
     "test:e2e": "playwright test",
     "fixtures": "tsx scripts/make-fixtures.ts",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "build:web": "npm run build -w @glowleaf/web",
+    "build:api": "node scripts/build-api.mjs",
+    "build": "prisma generate && npm run build:api && npm run build:web",
+    "redteam": "tsx --env-file=.env scripts/run-redteam.mts"
   },
   "prisma": {
     "schema": "prisma/schema.prisma"
@@ -23,6 +27,8 @@
     "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "concurrently": "^10.0.7",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "esbuild": "^0.28.2",
     "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
@@ -35,7 +41,6 @@
     "@google/genai": "^3.6.1",
     "@prisma/client": "^6.19.3",
     "dotenv": "^18.0.10",
-    "embedded-postgres": "^19.0.0-beta.20",
     "exceljs": "^4.4.0",
     "fastify": "^5.12.8",
     "imapflow": "^2.12.2",

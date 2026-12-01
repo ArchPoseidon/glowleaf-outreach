@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, Navigate, Link } from 'react-router-dom';
-import { EscalationList, Settings, useApi } from './api';
+import { EscalationList, Settings, useApi, useTicker } from './api';
 import Campaigns from './pages/Campaigns';
 import Upload from './pages/Upload';
 import CampaignPage from './pages/CampaignPage';
@@ -47,6 +47,7 @@ function Sidebar() {
 }
 
 export default function App() {
+  useTicker();
   return (
     <div className="md:flex min-h-screen">
       <Sidebar />

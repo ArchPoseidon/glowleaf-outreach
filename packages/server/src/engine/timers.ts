@@ -1,4 +1,5 @@
 import { prisma } from '../db.js';
+import { env } from '../env.js';
 import { clock } from '../clock.js';
 import { audit } from '../audit.js';
 import { emailMode, gmailConfigured, getSetting, setSetting } from '../settings.js';
@@ -32,12 +33,12 @@ export async function tick(): Promise<void> {
   }
   if ((await emailMode()) === 'gmail' && gmailConfigured()) {
     const last = Number(await getSetting('lastPollMs', '0'));
-    if (Date.now() - last >= 30_000) {
+    if (Date.now() - last >= Number(env('POLL_MS', '5000'))) {
       await setSetting('lastPollMs', String(Date.now()));
       // Cut-off: never read mail that was in the inbox before Gmail mode was switched on.
       let since = await getSetting('gmailSince', '');
       if (!since) { since = new Date().toISOString(); await setSetting('gmailSince', since); }
-      try { await pollGmail(async (m) => { await ingestInbound(m); }, new Date(since)); }
+      try { await pollGmail(async (m) => { await ingestInbound(m); }, new Date(since), async (id) => !!(await prisma.emailMessage.findFirst({ where: { messageId: id, direction: 'OUT' }, select: { id: true } }))); }
       catch (e) { await audit('system', 'imap_poll_failed', { error: (e as Error).message }); }
     }
   }

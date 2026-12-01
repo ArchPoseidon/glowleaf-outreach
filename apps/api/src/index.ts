@@ -34,6 +34,23 @@ export async function buildApp() {
     return settings();
   });
 
+  // Lets the open dashboard (or a cron / uptime pinger) drive the worker loop where no long-running worker process exists, e.g. on Vercel.
+  // Safe to call often: timers are claimed atomically, mail is deduplicated, and calls inside the interval are skipped.
+  let lastTick = 0;
+  app.post('/api/tick', async () => {
+    const gap = Number(env('TICK_GAP_MS', '3000'));
+    if (Date.now() - lastTick < gap) return { ok: true, skipped: true };
+    lastTick = Date.now();
+    await tick();
+    return { ok: true, skipped: false };
+  });
+  app.get('/api/cron/tick', async (req, reply) => {
+    const secret = env('CRON_SECRET', '');
+    if (secret && req.headers.authorization !== `Bearer ${secret}`) return reply.code(401).send({ error: 'Not allowed' });
+    await tick();
+    return { ok: true };
+  });
+
   app.get('/api/campaigns', listCampaigns);
   app.post('/api/campaigns/upload', async (req, reply) => {
     const file = await (req as any).file();
@@ -98,6 +115,7 @@ export async function buildApp() {
 
   // Live updates: poll the audit table so changes made by the worker process are seen too.
   app.get('/api/events', (req, reply) => {
+    if (process.env.VERCEL) { reply.code(204).send(); return; } // no long-lived streams on serverless; the dashboard polls instead
     reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'Access-Control-Allow-Origin': '*' });
     let lastId = -1;
     const send = async () => {

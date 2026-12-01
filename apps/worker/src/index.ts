@@ -1,6 +1,6 @@
 import { tick, env } from '@glowleaf/server';
 
-const every = Number(env('TICK_MS', '15000'));
+const every = Number(env('TICK_MS', '5000'));
 let running = false;
 async function run() {
   if (running) return;

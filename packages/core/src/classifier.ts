@@ -1,4 +1,5 @@
 import { allAmountValues, askedFee } from './amounts.js';
+import { cleanReply, looksAutoReply } from './reply.js';
 import type { InviteEvent, InviteState } from './stateMachine.js';
 
 export type Intent = 'accept' | 'decline' | 'propose_fee' | 'opt_out' | 'question' | 'unclear';
@@ -90,6 +91,23 @@ export function decide(s: InviteState, c: Classification | null, opts: { isAuto:
     default:
       return { event: { type: 'UNCLEAR' }, note: `${c.intent} -> unclear (R12)` };
   }
+}
+
+/** The whole read-a-reply step, shared by the live pipeline and the test runner so tests exercise production logic. */
+export async function interpretReply(p: { rawBody: string; subject: string; headers?: Record<string, string>; state: InviteState; brief: string; lastEmail: string; classifier: ReplyClassifier }) {
+  const cleaned = cleanReply(p.rawBody);
+  const isAuto = looksAutoReply(p.subject, cleaned, p.headers ?? {});
+  const input: ClassifierInput = { cleanedBody: cleaned, lastEmail: p.lastEmail, offeredFee: p.state.currentOffer, brief: p.brief };
+  let output: unknown = null;
+  let error: string | null = null;
+  let cls: Classification | null = null;
+  let guardNote = 'auto-reply: classifier skipped';
+  if (!isAuto) {
+    try { output = await p.classifier.classify(input); const g = guard(output, cleaned); cls = g.c; guardNote = g.note; }
+    catch (e) { error = (e as Error).message; guardNote = `classifier error -> unclear: ${error}`; }
+  }
+  const decision = decide(p.state, cls, { isAuto, brief: p.brief });
+  return { cleaned, isAuto, input, output, error, guardNote, cls, decision };
 }
 
 // ---------------- Deterministic stub adapter ----------------

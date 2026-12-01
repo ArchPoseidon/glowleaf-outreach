@@ -105,7 +105,7 @@ export async function getValidation(campaignId: string): Promise<ValidationView>
     invs.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
     view.preview = {
       invitations: invs.map((i) => ({ code: i.code, creatorName: i.creator.name, creatorEmail: i.creator.email, product: i.product, standardFee: i.standardFee, maxFee: i.maxFee, deliverables: i.deliverables, postingDeadline: i.postingDeadline.toISOString(), managerEmail: i.managerEmail })),
-      sampleEmail: { to: invs[0]?.creator.email ?? '', ...(invs[0] ? renderCreatorEmail('invite', { code: invs[0].code, creatorName: invs[0].creator.name, product: invs[0].product, deliverables: invs[0].deliverables, deadline: fmtDate(invs[0].postingDeadline), fee: invs[0].standardFee }) : { subject: '', body: '' }) },
+      sampleEmail: { to: invs[0]?.creator.email ?? '', ...(invs[0] ? renderCreatorEmail('invite', { code: invs[0].code, creatorName: invs[0].creator.name, product: invs[0].product, deliverables: invs[0].deliverables, deadline: fmtDate(invs[0].postingDeadline), campaign: c.name, fee: invs[0].standardFee }) : { subject: '', body: '' }) },
     };
   }
   return view;

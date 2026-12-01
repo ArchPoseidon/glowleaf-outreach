@@ -48,7 +48,7 @@ export async function applyEvent(invitationId: string, event: InviteEvent, ctx: 
       await audit(ctx.actor, 'event_ignored', { event, status: s0.status, stored: actions.some((a) => a.type === 'STORE_ONLY') }, { campaignId, invitationId }, tx);
       return;
     }
-    const ctxT = { code: inv.code, creatorName: inv.creator.name, product: inv.product, deliverables: inv.deliverables, deadline: fmtDate(inv.postingDeadline) };
+    const ctxT = { code: inv.code, creatorName: inv.creator.name, product: inv.product, deliverables: inv.deliverables, deadline: fmtDate(inv.postingDeadline), campaign: inv.campaign.name, terms: event.type === 'OUT_OF_BRIEF' ? event.terms : undefined };
     for (const a of actions) {
       if (a.type === 'SEND') {
         const { subject, body } = renderCreatorEmail(a.template, { ...ctxT, fee: a.fee });

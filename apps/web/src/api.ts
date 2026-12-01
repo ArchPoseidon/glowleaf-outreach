@@ -51,7 +51,10 @@ function ensureChannel() {
   es = new EventSource('/api/events');
   es.addEventListener('change', notify);
   es.onopen = () => stopPolling();
-  es.onerror = () => startPolling();
+  es.onerror = () => { // streaming unavailable (e.g. serverless host): poll, and try the stream again later
+    startPolling(); es?.close(); es = null;
+    setTimeout(() => { if (subs.size) ensureChannel(); }, 30000);
+  };
 }
 function release() {
   if (subs.size === 0) { es?.close(); es = null; stopPolling(); }
@@ -76,4 +79,12 @@ export function useApi<T>(path: string | null) {
     return () => { subs.delete(load); release(); };
   }, [load]);
   return { data, error, loading, reload: load };
+}
+
+/** While the dashboard is open, nudge the server to check mail and timers every few seconds. Harmless if a worker is also running. */
+export function useTicker(everyMs = 5000) {
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') fetch('/api/tick', { method: 'POST' }).catch(() => undefined); }, everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
 }
