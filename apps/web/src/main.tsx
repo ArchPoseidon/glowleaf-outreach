@@ -12,11 +12,10 @@ async function unlock() {
   history.replaceState(null, '', location.pathname);
 }
 
-await unlock();
-ReactDOM.createRoot(document.getElementById('root')!).render(
+unlock().finally(() => ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>
       <App />
     </BrowserRouter>
   </React.StrictMode>,
-);
+));
