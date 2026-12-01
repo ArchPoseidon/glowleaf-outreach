@@ -19,7 +19,7 @@ export type InviteDetail = {
   classifierRuns: ClassifierRun[];
   escalation: Escalation | null;
 };
-export type Settings = { emailMode: 'sandbox' | 'gmail'; clockMode: 'demo' | 'real'; classifier: string; gmailConfigured: boolean; geminiConfigured: boolean; timing: { reminderMin: number; noResponseMin: number; hardDeadlineMin: number }; clockOffsetMin: number; now: string };
+export type Settings = { emailMode: 'sandbox' | 'gmail'; sandboxAvailable?: boolean; clockMode: 'demo' | 'real'; classifier: string; gmailConfigured: boolean; geminiConfigured: boolean; timing: { reminderMin: number; noResponseMin: number; hardDeadlineMin: number }; clockOffsetMin: number; now: string };
 export type Problem = { check: string; sheet?: string; row?: number; message: string; fix: string };
 export type PreviewInvite = { code: string; creatorName: string; creatorEmail: string; product: string; standardFee: number; maxFee: number; deliverables: string; postingDeadline: string; managerEmail: string };
 export type Validation = { campaignId: string; valid: boolean; problems: Problem[]; managersEmailed: string[]; preview?: { invitations: PreviewInvite[]; sampleEmail: { subject: string; body: string; to: string } } };

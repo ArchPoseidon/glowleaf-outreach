@@ -3,7 +3,7 @@ import Fastify from 'fastify';
 import multipart from '@fastify/multipart';
 import cors from '@fastify/cors';
 import {
-  prisma, env, clock, emailMode, clockMode, timing, setSetting, gmailConfigured, geminiConfigured, classifierName, uploadRoster, getValidation, launchCampaign, LaunchError,
+  prisma, env, clock, emailMode, sandboxAllowed, clockMode, timing, setSetting, gmailConfigured, geminiConfigured, classifierName, uploadRoster, getValidation, launchCampaign, LaunchError,
   listCampaigns, campaignDetail, fetchSheetXlsx, SheetLinkError, listEscalations, setEscalationHandled, launchCheck, exportCsv, exportXlsx, NotFound, campaignState, inviteDetail, mailbox, auditLog, RULES, sandboxReply, resetSandbox, tick,
 } from '@glowleaf/server';
 import { emailOut } from '@glowleaf/server';
@@ -40,7 +40,7 @@ export async function buildApp() {
     if ((req as any).owner) return;
     if (OWNER_ONLY(req.method, path)) return reply.code(403).send({ error: 'Only the owner can do this. This is a public demo: you can look around and run the sandbox.' });
     if (req.method !== 'GET' && req.method !== 'HEAD' && path !== '/api/tick' && (await emailMode()) !== 'sandbox') {
-      return reply.code(403).send({ error: 'Live email mode is on, so only the owner can make changes right now. You can still look around.' });
+      return reply.code(403).send({ error: 'This is a read-only public view. Only the owner can upload, launch or reply, because the app sends real email.' });
     }
   });
   // Visitors never see real addresses: u***@domain.
@@ -57,7 +57,7 @@ export async function buildApp() {
   app.get('/api/whoami', async (req) => ({ owner: isOwner(req), publicDemo: !!accessKey && !isOwner(req) }));
 
   const settings = async () => ({
-    emailMode: await emailMode(), clockMode: await clockMode(), classifier: classifierName(), gmailConfigured: gmailConfigured(), geminiConfigured: geminiConfigured(),
+    emailMode: await emailMode(), sandboxAvailable: sandboxAllowed(), clockMode: await clockMode(), classifier: classifierName(), gmailConfigured: gmailConfigured(), geminiConfigured: geminiConfigured(),
     timing: await timing(), clockOffsetMin: await clock.offsetMin(), now: (await clock.now()).toISOString(),
   });
   const sandboxOnly = async (reply: any) => { if ((await emailMode()) !== 'sandbox') { reply.code(403).send({ error: 'Sandbox endpoints are disabled in Gmail mode.' }); return false; } return true; };
@@ -67,6 +67,7 @@ export async function buildApp() {
   app.get('/api/settings', settings);
   app.put('/api/settings', async (req, reply) => {
     const b = (req.body ?? {}) as any;
+    if (b.emailMode === 'sandbox' && !sandboxAllowed()) return reply.code(400).send({ error: 'Sandbox mode has been removed: this app always sends real email through Gmail.' });
     if (b.emailMode === 'gmail' && !gmailConfigured()) return reply.code(400).send({ error: 'Gmail is not configured: set GMAIL_USER and GMAIL_APP_PASSWORD in .env.' });
     if (b.emailMode === 'gmail' && (await emailMode()) !== 'gmail') await setSetting('gmailSince', new Date().toISOString()); // inbox cut-off: only mail from now on
     if (b.emailMode === 'sandbox' || b.emailMode === 'gmail') await setSetting('emailMode', b.emailMode);
@@ -112,6 +113,7 @@ export async function buildApp() {
   });
   app.get('/api/campaigns/:id/validation', async (req, reply) => { try { return await getValidation((req.params as any).id); } catch { return nf(reply); } });
   app.post('/api/campaigns/:id/launch', async (req, reply) => {
+    if ((await emailMode()) === 'gmail' && !gmailConfigured()) return reply.code(409).send({ error: 'Connect Gmail before launching: set GMAIL_USER and GMAIL_APP_PASSWORD.' });
     try { await launchCampaign((req.params as any).id); await tick(); return { ok: true }; }
     catch (e) { if (e instanceof LaunchError) return reply.code(409).send({ error: e.message }); return reply.code(404).send({ error: 'Not found' }); }
   });

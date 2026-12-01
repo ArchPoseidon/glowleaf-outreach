@@ -4,7 +4,7 @@ import { EscalationList, Settings, useApi, useTicker } from './api';
 function DemoBanner() {
   const { data } = useApi<{ owner: boolean; publicDemo: boolean }>('/api/whoami');
   if (!data?.publicDemo) return null;
-  return <div data-testid="demo-banner" role="status" className="card p-3 bg-[#FFF7EE] !border-[#E8B777]">Public demo: you can upload a sheet and run the sandbox with simulated replies. Real email, settings and exports are owner-only, and email addresses are masked.</div>;
+  return <div data-testid="demo-banner" role="status" className="card p-3 bg-[#FFF7EE] !border-[#E8B777]">Read-only public view. This app sends real email, so uploading, launching and settings are for the owner only, and email addresses are masked.</div>;
 }
 import Campaigns from './pages/Campaigns';
 import Upload from './pages/Upload';
@@ -30,7 +30,7 @@ function Sidebar() {
   return (
     <nav className="bg-ink text-[#E8EEEA] md:w-60 md:min-h-screen md:flex-none p-4 flex md:flex-col flex-wrap gap-1.5">
       <Link to="/campaigns" className="font-display font-semibold text-[17px] text-white px-2 pb-2 md:pb-3 w-full md:w-auto">🌿 Glowleaf Outreach</Link>
-      {nav.map(([to, label, id]) => (
+      {nav.filter(([to]) => to !== '/simulator' || sandbox).map(([to, label, id]) => (
         <NavLink key={to} to={to} data-testid={id}
           className={({ isActive }) => `px-2.5 py-2 rounded-lg flex justify-between hover:bg-[#25352D] ${isActive ? 'bg-[#25352D] text-mint' : ''}`}>
           {label}
@@ -39,7 +39,7 @@ function Sidebar() {
       ))}
       <div className="md:mt-auto flex md:flex-col flex-wrap gap-1.5 p-2">
         <span data-testid="badge-email-mode" className={`px-2.5 py-1 rounded-full text-xs font-semibold ${sandbox ? 'bg-[#FCE7CF] text-[#8A4106]' : 'bg-[#DCEFE3] text-[#14532D]'}`}>
-          {settings ? `${settings.emailMode.toUpperCase()} MODE` : '…'}
+          {settings ? (sandbox ? 'TEST SANDBOX' : 'LIVE EMAIL · GMAIL') : '…'}
         </span>
         <span data-testid="badge-clock-mode" className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EEF0EE] text-[#3F4A44]">
           {settings ? (settings.clockMode === 'demo' ? `Demo clock · reminder ${settings.timing.reminderMin}m · give up ${settings.timing.noResponseMin}m` : 'Real clock') : '…'}

@@ -39,11 +39,15 @@ export default function SettingsPage() {
       {saved && <div data-testid="settings-saved" className="card p-3 bg-[#DCEFE3] text-[#14532D]" role="status">Settings saved.</div>}
       {data && draft && (
         <form className="card p-4 max-w-xl flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (!dirty) return; risky ? setConfirming(true) : save(); }}>
-          <label>Email mode
+          {data.sandboxAvailable ? (
+            <label>Email mode
             <select data-testid="setting-email-mode" className="inp" value={draft.emailMode} onChange={(e) => { setSaved(false); setDraft({ ...draft, emailMode: e.target.value as Settings['emailMode'] }); }}>
               <option value="sandbox">Sandbox (no real emails)</option>
               <option value="gmail" disabled={!data.gmailConfigured}>Gmail{data.gmailConfigured ? ' (real emails)' : ' (not configured)'}</option>
             </select></label>
+          ) : (
+            <div className="flex flex-col gap-1" data-testid="setting-email-live"><span>Email</span><span className="inp bg-bg">Live: every email is sent and read through Gmail{data.gmailConfigured ? '' : ' (not connected yet: set GMAIL_USER and GMAIL_APP_PASSWORD)'}</span></div>
+          )}
           <label>Clock mode
             <select data-testid="setting-clock-mode" className="inp" value={draft.clockMode} onChange={(e) => { setSaved(false); setDraft({ ...draft, clockMode: e.target.value as Settings['clockMode'] }); }}>
               <option value="demo">Demo (reminder {data.timing.reminderMin} min, give up {data.timing.noResponseMin} min)</option>

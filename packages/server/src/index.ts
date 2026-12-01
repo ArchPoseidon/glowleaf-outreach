@@ -13,3 +13,4 @@ export * from './engine/timers.js';
 export * from './engine/summary.js';
 export * from './engine/reset.js';
 export * from './views.js';
+export * from './composer.js';

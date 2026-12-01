@@ -22,7 +22,7 @@ const [ul, ud] = (USER || 'x@y').split('@');
 
 const pg = await startPg({ dir: fs.mkdtempSync(path.join(os.tmpdir(), 'glowleaf-scn-pg-')), port: 54332 });
 process.env.DATABASE_URL = pg.url; process.env.POLL_MS = '3000';
-if (MODE === 'sandbox') { process.env.GMAIL_USER = ''; process.env.GMAIL_APP_PASSWORD = ''; }
+if (MODE === 'sandbox') { process.env.GMAIL_USER = ''; process.env.GMAIL_APP_PASSWORD = ''; process.env.ALLOW_SANDBOX = '1'; }
 execSync('npx prisma migrate deploy', { stdio: 'ignore', env: process.env });
 const { buildApp } = await import('../apps/api/src/index.js');
 const { prisma, setSetting, tick } = await import('../packages/server/src/index.js');

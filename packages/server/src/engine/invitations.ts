@@ -5,6 +5,7 @@ import { audit } from '../audit.js';
 import { env } from '../env.js';
 import { timing } from '../settings.js';
 import { planEmail, dispatchAll } from './outbox.js';
+import { composeOpening } from '../composer.js';
 import { maybeSendSummary } from './summary.js';
 
 export const fmtDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -27,6 +28,8 @@ function describe(e: InviteEvent, s: InviteState): string {
   }
 }
 
+const toState = (x: any): InviteState => ({ status: x.status as Status, standardFee: x.standardFee, maxFee: x.maxFee, currentOffer: x.currentOffer, pendingFee: x.pendingFee, agreedFee: x.agreedFee, counterUsed: x.counterUsed, clarifyUsed: x.clarifyUsed, reminderUsed: x.reminderUsed });
+
 export interface EventCtx { actor: string; inbound?: { id: string; from: string; body: string }; timerDueAt?: Date }
 
 /** Applies one event to one invitation in a transaction, then dispatches planned emails. */
@@ -35,12 +38,22 @@ export async function applyEvent(invitationId: string, event: InviteEvent, ctx: 
   const tm = await timing();
   const planned: (string | null)[] = [];
   let campaignId = '';
+  // Human-voice openings for replies to a creator's message, written before the transaction so no row is locked while the model writes.
+  const openings: Partial<Record<string, string>> = {};
+  if (ctx.inbound?.body) {
+    const pre = await prisma.invitation.findUnique({ where: { id: invitationId }, include: { creator: true, campaign: true } });
+    if (pre && !isClosed(pre.status)) {
+      const kinds = [...new Set(next(toState(pre), event).actions.flatMap((a) => (a.type === 'SEND' && a.template !== 'invite' && a.template !== 'reminder' ? [a.template] : [])))];
+      const got = await Promise.all(kinds.map(async (k) => [k, await composeOpening({ kind: k, creatorName: pre.creator.name, creatorMessage: ctx.inbound!.body, campaign: pre.campaign.name })] as const));
+      for (const [k, o] of got) if (o) openings[k] = o;
+    }
+  }
   let result: { status: Status; changed: boolean } = { status: 'PENDING', changed: false };
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Invitation" WHERE id = ${invitationId} FOR UPDATE`;
     const inv = await tx.invitation.findUniqueOrThrow({ where: { id: invitationId }, include: { creator: true, campaign: true } });
     campaignId = inv.campaignId;
-    const s0: InviteState = { status: inv.status as Status, standardFee: inv.standardFee, maxFee: inv.maxFee, currentOffer: inv.currentOffer, pendingFee: inv.pendingFee, agreedFee: inv.agreedFee, counterUsed: inv.counterUsed, clarifyUsed: inv.clarifyUsed, reminderUsed: inv.reminderUsed };
+    const s0: InviteState = toState(inv);
     const { state: s1, actions } = next(s0, event);
     const meaningful = actions.some((a) => a.type !== 'STORE_ONLY') || s1.status !== s0.status;
     result = { status: s1.status, changed: meaningful };
@@ -51,7 +64,7 @@ export async function applyEvent(invitationId: string, event: InviteEvent, ctx: 
     const ctxT = { code: inv.code, creatorName: inv.creator.name, product: inv.product, deliverables: inv.deliverables, deadline: fmtDate(inv.postingDeadline), campaign: inv.campaign.name, terms: event.type === 'OUT_OF_BRIEF' ? event.terms : undefined };
     for (const a of actions) {
       if (a.type === 'SEND') {
-        const { subject, body } = renderCreatorEmail(a.template, { ...ctxT, fee: a.fee });
+        const { subject, body } = renderCreatorEmail(a.template, { ...ctxT, fee: a.fee, opening: openings[a.template] });
         const key = `${inv.id}:${a.template}` + (a.template === 'agreement' ? `:${ctx.inbound?.id ?? now.getTime()}` : '');
         planned.push(await planEmail(tx, { kind: a.template, campaignId, invitationId, to: inv.creator.email, subject, body, key }));
       } else if (a.type === 'ESCALATE') {

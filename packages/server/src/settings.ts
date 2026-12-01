@@ -15,7 +15,10 @@ export async function getSetting(key: string, fallback = ''): Promise<string> {
 export async function setSetting(key: string, value: string) {
   await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
 }
+/** The app always sends real email through Gmail. The in-app sandbox exists only as a test double, enabled with ALLOW_SANDBOX=1 (automated tests, local harnesses). */
+export const sandboxAllowed = () => env('ALLOW_SANDBOX') === '1';
 export async function emailMode(): Promise<EmailMode> {
+  if (!sandboxAllowed()) return 'gmail';
   return (await getSetting('emailMode', env('EMAIL_MODE', 'sandbox'))) === 'gmail' ? 'gmail' : 'sandbox';
 }
 export async function clockMode(): Promise<ClockMode> {

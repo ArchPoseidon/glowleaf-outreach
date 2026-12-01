@@ -1,0 +1,149 @@
+<title>Glowleaf Components Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: swimlane matrix. Rows are actors, columns are stages of the flow, boxes sit where they happen, dashed arrows run left to right. */
+:root {
+  --bg: #f3f5f9; --ink: #0f1f3d; --muted: #5b6784; --navy: #11284b; --navy-ink: #ffffff; --navy-sub: #aeb9d1;
+  --line: #ffffff; --arrow: #1b2f58;
+  --lane-founder: #e3edfb; --lane-system: #fdf6d3; --lane-ai: #e3f5e4; --lane-mail: #fde4ee; --lane-people: #efe7fa;
+  --box-text: #0f1f3d;
+  --trigger-bg: #e5e4fb; --trigger-bd: #4d4fd6;
+  --input-bg: #e6f0fd; --input-bd: #3f7fe0;
+  --context-bg: #dcf4de; --context-bd: #36a14a;
+  --process-bg: #fdecc8; --process-bd: #e49a1b;
+  --ai-bg: #fddcec; --ai-bd: #de3d8f;
+  --mail-bg: #dfeafc; --mail-bd: #3f7fe0;
+  --out-bg: #fde3e1; --out-bd: #e4453b;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1424; --ink: #e8edf8; --muted: #9aa7c4; --navy: #1b2d52; --navy-ink: #f2f5fc; --navy-sub: #a9b6d4;
+  --line: #0d1424; --arrow: #9db4e6;
+  --lane-founder: #15233d; --lane-system: #2a2713; --lane-ai: #14291a; --lane-mail: #2c1624; --lane-people: #231c36;
+  --box-text: #eef2fb;
+  --trigger-bg: #26254f; --trigger-bd: #8c8ef0; --input-bg: #17315a; --input-bd: #6aa2ee; --context-bg: #17391f; --context-bd: #5ccb72;
+  --process-bg: #3d2f10; --process-bd: #f0b244; --ai-bg: #4a1a35; --ai-bd: #f27db8; --mail-bg: #17315a; --mail-bd: #6aa2ee; --out-bg: #4a1f1c; --out-bd: #f2766d;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d1424; --ink: #e8edf8; --muted: #9aa7c4; --navy: #1b2d52; --navy-ink: #f2f5fc; --navy-sub: #a9b6d4;
+  --line: #0d1424; --arrow: #9db4e6;
+  --lane-founder: #15233d; --lane-system: #2a2713; --lane-ai: #14291a; --lane-mail: #2c1624; --lane-people: #231c36;
+  --box-text: #eef2fb;
+  --trigger-bg: #26254f; --trigger-bd: #8c8ef0; --input-bg: #17315a; --input-bd: #6aa2ee; --context-bg: #17391f; --context-bd: #5ccb72;
+  --process-bg: #3d2f10; --process-bd: #f0b244; --ai-bg: #4a1a35; --ai-bd: #f27db8; --mail-bg: #17315a; --mail-bd: #6aa2ee; --out-bg: #4a1f1c; --out-bd: #f2766d;
+  color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); margin: 0; padding-block: 28px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { margin: 0; text-align: center; font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 700; color: var(--ink); text-wrap: balance; letter-spacing: -0.01em; }
+.scroller { overflow-x: auto; border-radius: 6px; }
+.map { position: relative; min-width: 1120px; display: grid; grid-template-columns: 138px repeat(6, minmax(168px, 1fr)); grid-template-rows: 50px repeat(5, minmax(132px, auto)); }
+.map > div { min-width: 0; }
+.hd { background: var(--navy); color: var(--navy-ink); font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.actor { background: var(--navy); color: var(--navy-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; padding: 8px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
+.actor b { font-size: 0.98rem; font-weight: 600; }
+.actor span { font-size: 0.74rem; color: var(--navy-sub); }
+.cell { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.r1 { background: var(--lane-founder); } .r2 { background: var(--lane-system); } .r3 { background: var(--lane-ai); } .r4 { background: var(--lane-mail); } .r5 { background: var(--lane-people); }
+.box { position: relative; z-index: 2; align-self: center; justify-self: center; width: calc(100% - 28px); max-width: 196px; padding: 10px 11px; border: 1.5px solid; border-radius: 9px; font-size: 0.78rem; line-height: 1.38; text-align: center; color: var(--box-text); font-weight: 500; }
+.t { background: var(--trigger-bg); border-color: var(--trigger-bd); }
+.i { background: var(--input-bg); border-color: var(--input-bd); }
+.c { background: var(--context-bg); border-color: var(--context-bd); }
+.p { background: var(--process-bg); border-color: var(--process-bd); }
+.a { background: var(--ai-bg); border-color: var(--ai-bd); }
+.m { background: var(--mail-bg); border-color: var(--mail-bd); }
+.o { background: var(--out-bg); border-color: var(--out-bd); }
+svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+svg.arrows path { fill: none; stroke: var(--arrow); stroke-width: 1.6; stroke-dasharray: 5 4; }
+svg.arrows .head { fill: var(--arrow); stroke: none; }
+.note { text-align: center; color: var(--muted); font-size: 0.82rem; margin: 0; }
+@media (prefers-reduced-motion: no-preference) { .box { transition: transform .15s ease; } .box:hover { transform: translateY(-1px); } }
+</style>
+
+<div class="page">
+  <h1>Glowleaf Creator Outreach — Components Map</h1>
+  <div class="scroller">
+    <div class="map" id="map">
+      <div class="hd" style="grid-area:1/1">Actor</div>
+      <div class="hd" style="grid-area:1/2">Trigger</div>
+      <div class="hd" style="grid-area:1/3">Input</div>
+      <div class="hd" style="grid-area:1/4">Context</div>
+      <div class="hd" style="grid-area:1/5">Processing</div>
+      <div class="hd" style="grid-area:1/6">AI</div>
+      <div class="hd" style="grid-area:1/7">Output</div>
+
+      <div class="actor" style="grid-area:2/1"><b>Founder</b><span>(User)</span></div>
+      <div class="actor" style="grid-area:3/1"><b>System</b><span>(App Backend)</span></div>
+      <div class="actor" style="grid-area:4/1"><b>AI Models</b><span>(LLM)</span></div>
+      <div class="actor" style="grid-area:5/1"><b>Email Service</b><span>(Gmail)</span></div>
+      <div class="actor" style="grid-area:6/1"><b>Creators and Manager</b><span>(Inboxes)</span></div>
+
+      <div class="cell r1" style="grid-area:2/2"></div><div class="cell r1" style="grid-area:2/3"></div><div class="cell r1" style="grid-area:2/4"></div><div class="cell r1" style="grid-area:2/5"></div><div class="cell r1" style="grid-area:2/6"></div><div class="cell r1" style="grid-area:2/7"></div>
+      <div class="cell r2" style="grid-area:3/2"></div><div class="cell r2" style="grid-area:3/3"></div><div class="cell r2" style="grid-area:3/4"></div><div class="cell r2" style="grid-area:3/5"></div><div class="cell r2" style="grid-area:3/6"></div><div class="cell r2" style="grid-area:3/7"></div>
+      <div class="cell r3" style="grid-area:4/2"></div><div class="cell r3" style="grid-area:4/3"></div><div class="cell r3" style="grid-area:4/4"></div><div class="cell r3" style="grid-area:4/5"></div><div class="cell r3" style="grid-area:4/6"></div><div class="cell r3" style="grid-area:4/7"></div>
+      <div class="cell r4" style="grid-area:5/2"></div><div class="cell r4" style="grid-area:5/3"></div><div class="cell r4" style="grid-area:5/4"></div><div class="cell r4" style="grid-area:5/5"></div><div class="cell r4" style="grid-area:5/6"></div><div class="cell r4" style="grid-area:5/7"></div>
+      <div class="cell r5" style="grid-area:6/2"></div><div class="cell r5" style="grid-area:6/3"></div><div class="cell r5" style="grid-area:6/4"></div><div class="cell r5" style="grid-area:6/5"></div><div class="cell r5" style="grid-area:6/6"></div><div class="cell r5" style="grid-area:6/7"></div>
+
+      <div class="box t" id="n1" style="grid-area:2/2">Uploads the sheet or a Google Sheet link, reviews it, then clicks Launch</div>
+      <div class="box i" id="n2" style="grid-area:2/3">Creators + Invitations sheets: fees, budget, brief, manager email</div>
+      <div class="box o" id="n11" style="grid-area:2/7">Dashboard: live status, escalations inbox, summary, CSV and Excel export</div>
+
+      <div class="box c" id="n3" style="grid-area:3/4">Validates the sheet (checks V1 to V10) and builds each offer from standard fee, maximum fee and brief</div>
+      <div class="box p" id="n6" style="grid-area:3/5">Matches the thread, cleans the reply, then checks every figure against the creator's maximum</div>
+      <div class="box p" id="n8" style="grid-area:3/7">State machine decides: agree, counter once at the maximum, decline, clarify or escalate</div>
+
+      <div class="box a" id="n7" style="grid-area:4/6">Gemini reads the reply for intent, amount and out-of-brief terms, and writes the human opening line. It never decides and never writes a number</div>
+
+      <div class="box m" id="n4" style="grid-area:5/4">Gmail sends each invitation at the standard fee</div>
+      <div class="box m" id="n9" style="grid-area:5/7">Gmail sends the reply, the escalation email or the single summary</div>
+
+      <div class="box i" id="n5" style="grid-area:6/5">Creator replies by email: a yes, a price ask, an objection or a new term</div>
+      <div class="box i" id="n10" style="grid-area:6/7">Creator gets a human reply. Manager gets escalations and one summary</div>
+
+      <svg class="arrows" id="arrows" aria-hidden="true"></svg>
+    </div>
+  </div>
+  <p class="note">Each creator reply repeats the loop from the creator's inbox through to the next email until the invitation closes.</p>
+</div>
+
+<script>
+(function () {
+  var map = document.getElementById('map'), svg = document.getElementById('arrows');
+  var EDGES = [
+    ['n1', 'r', 'n2', 'l', 'h'],
+    ['n2', 'b', 'n3', 'l', 'vh'],
+    ['n3', 'b', 'n4', 't', 'v'],
+    ['n4', 'r', 'n5', 't', 'hv', -22],
+    ['n5', 't', 'n6', 'b', 'v', 22],
+    ['n6', 'r', 'n7', 't', 'hv', 0],
+    ['n7', 'r', 'n8', 'b', 'hv', -22],
+    ['n8', 't', 'n11', 'b', 'v', 0],
+    ['n8', 'b', 'n9', 't', 'v', 22],
+    ['n9', 'b', 'n10', 't', 'v', 0]
+  ];
+  function rect(id) { var m = map.getBoundingClientRect(), r = document.getElementById(id).getBoundingClientRect(); return { l: r.left - m.left, r: r.right - m.left, t: r.top - m.top, b: r.bottom - m.top, cx: (r.left + r.right) / 2 - m.left, cy: (r.top + r.bottom) / 2 - m.top }; }
+  function pt(a, side, off) { return side === 'r' ? [a.r, a.cy] : side === 'l' ? [a.l, a.cy] : side === 't' ? [a.cx + (off || 0), a.t] : [a.cx + (off || 0), a.b]; }
+  function head(x, y, dir) {
+    var s = 6, p = { r: [[x, y], [x - 2 * s, y - s], [x - 2 * s, y + s]], l: [[x, y], [x + 2 * s, y - s], [x + 2 * s, y + s]], d: [[x, y], [x - s, y - 2 * s], [x + s, y - 2 * s]], u: [[x, y], [x - s, y + 2 * s], [x + s, y + 2 * s]] }[dir];
+    return '<polygon class="head" points="' + p.map(function (q) { return q.join(','); }).join(' ') + '"/>';
+  }
+  function draw() {
+    var out = '';
+    EDGES.forEach(function (e) {
+      var A = rect(e[0]), B = rect(e[2]), kind = e[4], off = e[5] || 0, d, h;
+      if (kind === 'h') { d = 'M' + A.r + ',' + A.cy + ' L' + (B.l - 12) + ',' + A.cy; h = head(B.l, A.cy, 'r'); }
+      else if (kind === 'v') { var x = A.cx + off, up = B.cy < A.cy, y1 = up ? A.t : A.b, y2 = up ? B.b : B.t; d = 'M' + x + ',' + y1 + ' L' + x + ',' + (y2 + (up ? 12 : -12)); h = head(x, y2, up ? 'u' : 'd'); }
+      else if (kind === 'vh') { d = 'M' + A.cx + ',' + A.b + ' L' + A.cx + ',' + B.cy + ' L' + (B.l - 12) + ',' + B.cy; h = head(B.l, B.cy, 'r'); }
+      else { var sx = A.r, sy = A.cy, tx = B.cx + off, up2 = B.cy < A.cy, ty = up2 ? B.b : B.t; d = 'M' + sx + ',' + sy + ' L' + tx + ',' + sy + ' L' + tx + ',' + (ty + (up2 ? 12 : -12)); h = head(tx, ty, up2 ? 'u' : 'd'); }
+      out += '<path d="' + d + '"/>' + h;
+    });
+    svg.innerHTML = out;
+  }
+  draw();
+  window.addEventListener('resize', draw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  if (window.ResizeObserver) new ResizeObserver(draw).observe(map);
+})();
+</script>

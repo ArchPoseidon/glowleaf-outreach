@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CampaignDetail, fmtClock, fmtTime, inr, InviteRow, useApi } from '../api';
+import { CampaignDetail, fmtClock, fmtTime, inr, InviteRow, Settings, useApi } from '../api';
 import { bucket, ErrorBox, Loading, Pill, STATUS_LABEL } from '../ui';
 
 const COLS: [string, string][] = [['awaiting', 'Awaiting'], ['negotiating', 'Negotiating'], ['escalated', 'Escalated'], ['confirmed', 'Confirmed'], ['closed', 'Closed']];
@@ -8,6 +8,8 @@ const COLS: [string, string][] = [['awaiting', 'Awaiting'], ['negotiating', 'Neg
 export default function CampaignPage() {
   const { id } = useParams();
   const { data, error, loading, reload } = useApi<CampaignDetail>(`/api/campaigns/${id}`);
+  const { data: settingsData } = useApi<Settings>('/api/settings');
+  const sandboxOn = settingsData?.emailMode === 'sandbox';
   const [view, setViewS] = useState<'table' | 'board'>(() => { try { return localStorage.getItem('glowleaf.view') === 'board' ? 'board' : 'table'; } catch { return 'table'; } });
   const [q, setQ] = useState('');
   const setView = (v: 'table' | 'board') => { setViewS(v); try { localStorage.setItem('glowleaf.view', v); } catch { /* ignore */ } };
@@ -63,7 +65,7 @@ export default function CampaignPage() {
               <Link data-testid="link-summary" to={`/campaigns/${id}/summary`} className="btn">View summary</Link>
               <a data-testid="export-csv" href={`/api/campaigns/${id}/export?format=csv`} className="btn" download>Export CSV</a>
               <a data-testid="export-xlsx" href={`/api/campaigns/${id}/export?format=xlsx`} className="btn" download>Export Excel</a>
-              <Link data-testid="link-simulator" to={`/simulator?campaignId=${id}`} className="btn">Open creator simulator</Link>
+              {sandboxOn && <Link data-testid="link-simulator" to={`/simulator?campaignId=${id}`} className="btn">Open creator simulator</Link>}
             </div>
           </div>
           {view === 'table' ? <TableView rows={rows} /> : <BoardView rows={rows} />}
