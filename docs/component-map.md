@@ -32,7 +32,7 @@ flowchart TB
 | Component | What it does | Files |
 |---|---|---|
 | **Dashboard** | Upload (file or Google Sheet link), validation, launch confirm, campaign board, invite thread, escalations inbox, summary, export, settings | `apps/web/src/` (pages, `api.ts`, `ui.tsx`) |
-| **API** | Upload, launch, state, sandbox/test endpoints, escalations, exports, private-link gate, tick | `apps/api/src/index.ts`, `apps/api/src/serverless.ts` (Vercel entry), `api/[...slug].mjs` (generated bundle) |
+| **API** | Upload, launch, state, sandbox/test endpoints, escalations, exports, private-link gate, tick | `apps/api/src/index.ts`, `apps/api/src/serverless.ts` (Vercel entry), `api/index.mjs` (generated bundle; vercel.json routes every /api path to it) |
 | **Worker** | Ticks every 5 s: due timers, mail polling, retries. Optional on Vercel, required for unattended runs | `apps/worker/src/index.ts`, `packages/server/src/engine/timers.ts` |
 | **State machine** | One pure function `next(state, event)`: every status and fee change | `packages/core/src/stateMachine.ts` |
 | **Reply reader** | Cleaning, classifier interface, guardrails, keyword safety nets, legal-threat opt-out, `decide()` | `packages/core/src/reply.ts`, `classifier.ts`, `amounts.ts` |
