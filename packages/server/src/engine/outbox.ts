@@ -29,9 +29,11 @@ export async function planEmail(db: Db, p: PlanInput): Promise<string | null> {
     inReplyTo = refs.length ? refs[refs.length - 1] : null;
   }
   const messageId = `<${randomUUID()}@${domain()}>`;
+  const camp = p.campaignId ? await db.campaign.findUnique({ where: { id: p.campaignId }, select: { mode: true } }) : null;
+  const mode = camp ? (camp.mode === 'test' ? 'sandbox' : 'gmail') : await emailMode();
   try {
     const m = await db.emailMessage.create({
-      data: { direction: 'OUT', kind: p.kind, campaignId: p.campaignId ?? null, invitationId: p.invitationId ?? null, messageId, inReplyTo, refs, subject: p.subject, body: p.body, fromEmail: fromAddress(), toEmail: p.to, idempotencyKey: p.key, status: 'QUEUED', at: await clock.now(), mode: await emailMode() },
+      data: { direction: 'OUT', kind: p.kind, campaignId: p.campaignId ?? null, invitationId: p.invitationId ?? null, messageId, inReplyTo, refs, subject: p.subject, body: p.body, fromEmail: fromAddress(), toEmail: p.to, idempotencyKey: p.key, status: 'QUEUED', at: await clock.now(), mode },
     });
     return m.id;
   } catch (e: any) {

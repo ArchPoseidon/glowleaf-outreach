@@ -29,7 +29,7 @@ export function counts(invs: { status: string }[]) {
   for (const i of invs) { if (isClosed(i.status)) c.resolved++; const b = BUCKET[i.status]; if (b) (c as any)[b]++; }
   return c;
 }
-export const campaignView = (c: any, invs: any[]) => ({ id: c.id, name: c.name, fileName: c.fileName, status: c.status, uploadedAt: c.uploadedAt, launchedAt: c.launchedAt, hardDeadlineAt: c.hardDeadlineAt, summarySentAt: c.summarySentAt, counts: counts(invs) });
+export const campaignView = (c: any, invs: any[]) => ({ id: c.id, name: c.name, mode: c.mode ?? 'live', fileName: c.fileName, status: c.status, uploadedAt: c.uploadedAt, launchedAt: c.launchedAt, hardDeadlineAt: c.hardDeadlineAt, summarySentAt: c.summarySentAt, counts: counts(invs) });
 
 export async function listCampaigns() {
   const cs = await prisma.campaign.findMany({ orderBy: { uploadedAt: 'desc' }, include: { invitations: { select: { status: true } } } });
@@ -85,7 +85,7 @@ export async function inviteDetail(id: string) {
     { ok: !esc, text: esc ? `Escalated: ${esc.term}` : 'No exclusivity or ad-rights request detected' },
   ];
   return {
-    invite: { ...inviteRow(i), product: i.product, deliverables: i.deliverables, postingDeadline: i.postingDeadline, managerEmail: i.managerEmail, campaignId: i.campaignId, campaignName: i.campaign.name },
+    invite: { ...inviteRow(i), product: i.product, deliverables: i.deliverables, postingDeadline: i.postingDeadline, managerEmail: i.managerEmail, campaignId: i.campaignId, campaignName: i.campaign.name, campaignMode: i.campaign.mode ?? 'live' },
     thread: thread.map(emailOut),
     ladder: { standard: i.standardFee, asked, max: i.maxFee, counterUsed: i.counterUsed, counterLimit: 1, currentOffer: i.currentOffer, agreedFee: i.agreedFee },
     ruleChecks: checks,

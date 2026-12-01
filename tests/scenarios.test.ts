@@ -378,10 +378,10 @@ describe('S23 subjects', () => {
 });
 
 describe('sandbox API guards and settings', () => {
-  it('sandbox endpoints are refused in gmail mode', async () => {
-    await prisma.setting.upsert({ where: { key: 'emailMode' }, create: { key: 'emailMode', value: 'gmail' }, update: { value: 'gmail' } });
-    try { expect((await api('POST', '/api/sandbox/reset')).status).toBe(403); }
-    finally { await prisma.setting.update({ where: { key: 'emailMode' }, data: { value: 'sandbox' } }); }
+  it('the test API is refused when test campaigns are switched off', async () => {
+    process.env.TEST_CAMPAIGNS = 'off';
+    try { expect((await api('POST', '/api/sandbox/reset')).status).toBe(403); expect((await api('POST', '/api/sandbox/reply', { inviteId: 'INV-001', body: 'yes' })).status).toBe(403); }
+    finally { delete process.env.TEST_CAMPAIGNS; }
   });
   it('cannot select gmail without credentials; settings never expose secrets', async () => {
     const r = await api('PUT', '/api/settings', { emailMode: 'gmail' });

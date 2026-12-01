@@ -21,6 +21,13 @@ export async function emailMode(): Promise<EmailMode> {
   if (!sandboxAllowed()) return 'gmail';
   return (await getSetting('emailMode', env('EMAIL_MODE', 'sandbox'))) === 'gmail' ? 'gmail' : 'sandbox';
 }
+export type CampaignMode = 'live' | 'test';
+/** Test campaigns (nothing is sent, replies are simulated through the test API) can be turned off for a locked-down deployment with TEST_CAMPAIGNS=off. */
+export const testCampaignsEnabled = () => env('TEST_CAMPAIGNS', 'on') !== 'off';
+/** The mode a campaign gets when the caller does not say: a test run, on every deployment, unless DEFAULT_CAMPAIGN_MODE=live. A script that forgets the flag can never send real email. */
+export async function defaultCampaignMode(): Promise<CampaignMode> {
+  return env('DEFAULT_CAMPAIGN_MODE', 'test') === 'live' ? 'live' : 'test';
+}
 export async function clockMode(): Promise<ClockMode> {
   return (await getSetting('clockMode', env('CLOCK_MODE', 'demo'))) === 'real' ? 'real' : 'demo';
 }

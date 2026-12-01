@@ -45,6 +45,7 @@ export default function Campaigns() {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg"><Link to={c.status === 'READY' || c.status === 'VALIDATION_FAILED' ? `/upload?campaignId=${c.id}` : `/campaigns/${c.id}`} className="hover:underline">{c.name}</Link></h2>
               <Pill status={c.status} />
+              {c.mode === 'test' && <span data-testid={`test-badge-${c.id}`} className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FCE7CF] text-[#8A4106]" title="No real email is sent for this campaign">TEST RUN</span>}
             </div>
             <div className="text-muted break-words">{c.fileName} · uploaded {fmtTime(c.uploadedAt)}{c.launchedAt ? ` · launched ${fmtTime(c.launchedAt)}` : ''}{c.status === 'LIVE' && c.hardDeadlineAt ? ` · closes ${fmtClock(c.hardDeadlineAt)}` : ''}</div>
             {c.status !== 'VALIDATION_FAILED' && <div>{c.counts.resolved}/{c.counts.total} resolved · {countsText(c)}</div>}

@@ -19,7 +19,7 @@ import Escalations from './pages/Escalations';
 
 const nav: [string, string, string][] = [
   ['/campaigns', 'Campaigns', 'nav-campaigns'], ['/escalations', 'Escalations', 'nav-escalations'], ['/upload', 'New upload', 'nav-upload'], ['/mailbox', 'Mailbox', 'nav-mailbox'],
-  ['/simulator', 'Creator simulator', 'nav-simulator'], ['/rules', 'Rules & audit log', 'nav-rules'], ['/settings', 'Settings', 'nav-settings'],
+  ['/simulator', 'Test simulator', 'nav-simulator'], ['/rules', 'Rules & audit log', 'nav-rules'], ['/settings', 'Settings', 'nav-settings'],
 ];
 
 function Sidebar() {
@@ -30,7 +30,7 @@ function Sidebar() {
   return (
     <nav className="bg-ink text-[#E8EEEA] md:w-60 md:min-h-screen md:flex-none p-4 flex md:flex-col flex-wrap gap-1.5">
       <Link to="/campaigns" className="font-display font-semibold text-[17px] text-white px-2 pb-2 md:pb-3 w-full md:w-auto">🌿 Glowleaf Outreach</Link>
-      {nav.filter(([to]) => to !== '/simulator' || sandbox).map(([to, label, id]) => (
+      {nav.map(([to, label, id]) => (
         <NavLink key={to} to={to} data-testid={id}
           className={({ isActive }) => `px-2.5 py-2 rounded-lg flex justify-between hover:bg-[#25352D] ${isActive ? 'bg-[#25352D] text-mint' : ''}`}>
           {label}
@@ -39,7 +39,7 @@ function Sidebar() {
       ))}
       <div className="md:mt-auto flex md:flex-col flex-wrap gap-1.5 p-2">
         <span data-testid="badge-email-mode" className={`px-2.5 py-1 rounded-full text-xs font-semibold ${sandbox ? 'bg-[#FCE7CF] text-[#8A4106]' : 'bg-[#DCEFE3] text-[#14532D]'}`}>
-          {settings ? (sandbox ? 'TEST SANDBOX' : 'LIVE EMAIL · GMAIL') : '…'}
+          {settings ? (sandbox ? 'TEST SANDBOX' : 'LIVE EMAIL · GMAIL + TEST RUNS') : '…'}
         </span>
         <span data-testid="badge-clock-mode" className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EEF0EE] text-[#3F4A44]">
           {settings ? (settings.clockMode === 'demo' ? `Demo clock · reminder ${settings.timing.reminderMin}m · give up ${settings.timing.noResponseMin}m` : 'Real clock') : '…'}
@@ -70,7 +70,7 @@ export default function App() {
           <Route path="/campaigns/:id/summary" element={<Summary />} />
           <Route path="/invites/:id" element={<InvitePage />} />
           <Route path="/mailbox" element={<Mailbox />} />
-          {sandboxOn && <Route path="/simulator" element={<Simulator />} />}
+          <Route path="/simulator" element={<Simulator />} />
           <Route path="/rules" element={<Rules />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/campaigns" replace />} />

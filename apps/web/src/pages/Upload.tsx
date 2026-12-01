@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, inr, LaunchCheck, post, Validation } from '../api';
+import { api, inr, LaunchCheck, post, Settings, useApi, Validation } from '../api';
 import { ConfirmDialog, ErrorBox, Loading } from '../ui';
 
 export default function Upload() {
@@ -11,6 +11,11 @@ export default function Upload() {
   const [mode, setMode] = useState<'file' | 'link'>('file');
   const [link, setLink] = useState('');
   const [errFix, setErrFix] = useState<string | null>(null);
+  const { data: appSettings } = useApi<Settings>('/api/settings');
+  const [modeChoice, setModeChoice] = useState<'live' | 'test'>('live');
+  const testOk = appSettings?.testCampaignsEnabled !== false;
+  const liveOk = appSettings?.gmailConfigured !== false;
+  const runMode: 'live' | 'test' = !liveOk ? 'test' : modeChoice;
   const [check, setCheck] = useState<LaunchCheck | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -25,7 +30,7 @@ export default function Upload() {
     setBusy(true); setErr(null);
     try {
       const fd = new FormData(); fd.append('file', file);
-      const res = await fetch('/api/campaigns/upload', { method: 'POST', body: fd });
+      const res = await fetch(`/api/campaigns/upload?mode=${runMode}`, { method: 'POST', body: fd });
       const body = await res.json().catch(() => ({}));
       if (!res.ok && !body.campaignId) throw new Error(body.error || `Upload failed (${res.status})`);
       setV(body as Validation); setSp({ campaignId: body.campaignId });
@@ -35,7 +40,7 @@ export default function Upload() {
     if (!link.trim()) return;
     setBusy(true); setErr(null); setErrFix(null);
     try {
-      const res = await fetch('/api/campaigns/import-url', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: link.trim() }) });
+      const res = await fetch('/api/campaigns/import-url', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: link.trim(), mode: runMode }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok && !body.campaignId) { setErrFix(body.fix || null); throw new Error(body.error || `Import failed (${res.status})`); }
       setV(body as Validation); setSp({ campaignId: body.campaignId });
@@ -72,6 +77,13 @@ export default function Upload() {
       {cid && !v && !err && <Loading />}
       {!v && !cid && (
         <div className="card p-4 flex flex-col gap-3 max-w-xl">
+          {testOk && (
+            <fieldset className="flex flex-col gap-1.5 border border-line rounded-lg p-3" data-testid="mode-choice">
+              <legend className="px-1 text-sm font-medium">How should this campaign run?</legend>
+              <label className="flex gap-2 items-start text-sm"><input type="radio" name="run-mode" value="live" checked={runMode === 'live'} disabled={!liveOk} onChange={() => setModeChoice('live')} data-testid="mode-live" /><span><b>Real email</b>: invitations are sent from the connected Gmail account and creators reply by email.{!liveOk ? ' (Gmail is not connected on this deployment.)' : ''}</span></label>
+              <label className="flex gap-2 items-start text-sm"><input type="radio" name="run-mode" value="test" checked={runMode === 'test'} onChange={() => setModeChoice('test')} data-testid="mode-test" /><span><b>Test run</b>: no email leaves the app. Creator replies are simulated, so a whole campaign can be played in seconds.</span></label>
+            </fieldset>
+          )}
           <div role="group" aria-label="Roster source" className="flex flex-wrap gap-2">
             <button type="button" aria-pressed={mode === 'file'} data-testid="source-file" className={`btn ${mode === 'file' ? 'btn-p' : ''}`} onClick={() => { setMode('file'); setErr(null); setErrFix(null); }}>Upload a file</button>
             <button type="button" aria-pressed={mode === 'link'} data-testid="source-link" className={`btn ${mode === 'link' ? 'btn-p' : ''}`} onClick={() => { setMode('link'); setErr(null); setErrFix(null); }}>Paste a Google Sheet link</button>
@@ -143,12 +155,12 @@ export default function Upload() {
           </div>
           <ConfirmDialog open={!!check} testId="launch-confirm" busy={busy} onCancel={() => setCheck(null)} onConfirm={launch}
             title={check ? `Email ${check.invitations} creator${check.invitations === 1 ? '' : 's'} now?` : ''}
-            confirmLabel={check?.emailMode === 'gmail' ? `Send ${check.invitations} real emails` : `Launch in sandbox`}>
+            confirmLabel={check?.emailMode === 'gmail' ? `Send ${check.invitations} real emails` : `Launch test run`}>
             {check && (
               <>
                 <p>{check.emailMode === 'gmail'
                   ? <>Real emails go out from <b>{check.sender}</b> straight away. This cannot be undone.</>
-                  : <>Sandbox mode: no real email is sent. Invitations appear in the Mailbox and Simulator.</>}</p>
+                  : <>Test run: no real email is sent. Invitations appear in the Mailbox, and you can simulate creator replies.</>}</p>
                 {check.overlaps.length > 0 && (
                   <div className="err !bg-[#FFF7EE] !text-ink border border-[#E8B777]" data-testid="launch-overlaps">
                     <b>{check.overlaps.length} creator{check.overlaps.length === 1 ? ' is' : 's are'} already in another live campaign</b> and will get a second invitation:

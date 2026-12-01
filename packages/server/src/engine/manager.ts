@@ -63,10 +63,10 @@ export async function launchCheck(campaignId: string) {
     })));
   const dnc = new Set((await prisma.doNotContact.findMany({ where: { email: { in: c.invitations.map((i) => i.creator.email.toLowerCase()) } } })).map((d) => d.email.toLowerCase()));
   const blocked = c.invitations.filter((i) => dnc.has(i.creator.email.toLowerCase())).map((i) => ({ code: i.code, creatorName: i.creator.name, creatorEmail: i.creator.email }));
-  const mode = await emailMode();
+  const mode = c.mode === 'test' ? 'sandbox' : 'gmail';
   return {
-    campaignId, status: c.status, invitations: c.invitations.length, emailMode: mode,
-    sender: mode === 'gmail' ? env('GMAIL_USER', '') : 'sandbox (no real email)',
+    campaignId, status: c.status, invitations: c.invitations.length, emailMode: mode, campaignMode: c.mode,
+    sender: mode === 'gmail' ? env('GMAIL_USER', '') : 'test run (no real email is sent)',
     overlaps, blocked,
   };
 }

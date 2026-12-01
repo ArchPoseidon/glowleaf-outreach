@@ -35,6 +35,10 @@ async function emailMode() {
   if (!sandboxAllowed()) return "gmail";
   return await getSetting("emailMode", env("EMAIL_MODE", "sandbox")) === "gmail" ? "gmail" : "sandbox";
 }
+var testCampaignsEnabled = () => env("TEST_CAMPAIGNS", "on") !== "off";
+async function defaultCampaignMode() {
+  return env("DEFAULT_CAMPAIGN_MODE", "test") === "live" ? "live" : "test";
+}
 async function clockMode() {
   return await getSetting("clockMode", env("CLOCK_MODE", "demo")) === "real" ? "real" : "demo";
 }
@@ -941,9 +945,11 @@ async function planEmail(db, p) {
     inReplyTo = refs.length ? refs[refs.length - 1] : null;
   }
   const messageId = `<${randomUUID()}@${domain()}>`;
+  const camp = p.campaignId ? await db.campaign.findUnique({ where: { id: p.campaignId }, select: { mode: true } }) : null;
+  const mode = camp ? camp.mode === "test" ? "sandbox" : "gmail" : await emailMode();
   try {
     const m = await db.emailMessage.create({
-      data: { direction: "OUT", kind: p.kind, campaignId: p.campaignId ?? null, invitationId: p.invitationId ?? null, messageId, inReplyTo, refs, subject: p.subject, body: p.body, fromEmail: fromAddress(), toEmail: p.to, idempotencyKey: p.key, status: "QUEUED", at: await clock.now(), mode: await emailMode() }
+      data: { direction: "OUT", kind: p.kind, campaignId: p.campaignId ?? null, invitationId: p.invitationId ?? null, messageId, inReplyTo, refs, subject: p.subject, body: p.body, fromEmail: fromAddress(), toEmail: p.to, idempotencyKey: p.key, status: "QUEUED", at: await clock.now(), mode }
     });
     return m.id;
   } catch (e) {
@@ -1333,7 +1339,8 @@ async function parseWorkbook(buf) {
     })
   };
 }
-async function uploadRoster(buf, fileName, actor = "manager") {
+async function uploadRoster(buf, fileName, actor = "manager", requestedMode) {
+  const mode = requestedMode ?? await defaultCampaignMode();
   let wb;
   let result;
   const now = await clock.now();
@@ -1346,7 +1353,7 @@ async function uploadRoster(buf, fileName, actor = "manager") {
   }
   const names = [...new Set(result.invitations.map((i) => i.campaign).filter(Boolean))];
   const campaign = await prisma.campaign.create({
-    data: { name: names.join(" / ") || fileName, fileName, status: result.ok ? "READY" : "VALIDATION_FAILED", problems: result.problems, mapping: result.mapping, uploadedAt: now }
+    data: { name: names.join(" / ") || fileName, fileName, mode, status: result.ok ? "READY" : "VALIDATION_FAILED", problems: result.problems, mapping: result.mapping, uploadedAt: now }
   });
   await audit(actor, "roster_uploaded", { fileName, ok: result.ok, problems: result.problems.length, mapping: result.mapping }, { campaignId: campaign.id });
   if (!result.ok) {
@@ -1552,13 +1559,14 @@ async function launchCheck(campaignId) {
   })));
   const dnc = new Set((await prisma.doNotContact.findMany({ where: { email: { in: c.invitations.map((i) => i.creator.email.toLowerCase()) } } })).map((d) => d.email.toLowerCase()));
   const blocked = c.invitations.filter((i) => dnc.has(i.creator.email.toLowerCase())).map((i) => ({ code: i.code, creatorName: i.creator.name, creatorEmail: i.creator.email }));
-  const mode = await emailMode();
+  const mode = c.mode === "test" ? "sandbox" : "gmail";
   return {
     campaignId,
     status: c.status,
     invitations: c.invitations.length,
     emailMode: mode,
-    sender: mode === "gmail" ? env("GMAIL_USER", "") : "sandbox (no real email)",
+    campaignMode: c.mode,
+    sender: mode === "gmail" ? env("GMAIL_USER", "") : "test run (no real email is sent)",
     overlaps,
     blocked
   };
@@ -1683,25 +1691,47 @@ async function tick() {
 
 // packages/server/src/engine/reset.ts
 import { randomUUID as randomUUID2 } from "node:crypto";
+var SandboxRefused = class extends Error {
+};
 async function resetSandbox() {
+  const test = await prisma.campaign.findMany({ where: { mode: "test" }, select: { id: true } });
+  const ids = test.map((c) => c.id);
+  const invs = await prisma.invitation.findMany({ where: { campaignId: { in: ids } }, select: { id: true, creatorId: true } });
+  const invIds = invs.map((i) => i.id);
   await prisma.$transaction([
-    prisma.classifierRun.deleteMany(),
-    prisma.escalation.deleteMany(),
-    prisma.timer.deleteMany(),
-    prisma.emailMessage.deleteMany(),
-    prisma.invitation.deleteMany(),
-    prisma.campaign.deleteMany(),
-    prisma.creator.deleteMany(),
-    prisma.doNotContact.deleteMany(),
-    prisma.auditEvent.deleteMany()
+    prisma.classifierRun.deleteMany({ where: { invitationId: { in: invIds } } }),
+    prisma.escalation.deleteMany({ where: { invitationId: { in: invIds } } }),
+    prisma.timer.deleteMany({ where: { campaignId: { in: ids } } }),
+    prisma.emailMessage.deleteMany({ where: { OR: [{ campaignId: { in: ids } }, { mode: "sandbox", campaignId: null }] } }),
+    prisma.auditEvent.deleteMany({ where: { OR: [{ campaignId: { in: ids } }, { invitationId: { in: invIds } }] } }),
+    prisma.invitation.deleteMany({ where: { campaignId: { in: ids } } }),
+    prisma.campaign.deleteMany({ where: { id: { in: ids } } })
   ]);
-  await setSetting("clockOffsetMs", "0");
+  const liveInvs = (await prisma.invitation.findMany({ select: { id: true } })).map((i) => i.id);
+  await prisma.doNotContact.deleteMany({ where: { OR: [{ invitationId: { in: invIds } }, { invitationId: null }, { invitationId: { notIn: liveInvs } }] } });
+  const orphans = await prisma.creator.findMany({ where: { invitations: { none: {} } }, select: { id: true } });
+  if (orphans.length) await prisma.creator.deleteMany({ where: { id: { in: orphans.map((o) => o.id) } } });
+  await setSetting("testClockOffsetMin", "0");
   await setSetting("lastPollMs", "0");
+}
+async function advanceTestClock(minutes) {
+  const ms = minutes * 6e4;
+  const test = await prisma.campaign.findMany({ where: { mode: "test", status: { in: ["READY", "LIVE"] } }, select: { id: true, launchedAt: true, hardDeadlineAt: true } });
+  const ids = test.map((c) => c.id);
+  await prisma.$transaction([
+    ...test.map((c) => prisma.campaign.update({ where: { id: c.id }, data: { ...c.launchedAt ? { launchedAt: new Date(c.launchedAt.getTime() - ms) } : {}, ...c.hardDeadlineAt ? { hardDeadlineAt: new Date(c.hardDeadlineAt.getTime() - ms) } : {} } }))
+  ]);
+  const timers = await prisma.timer.findMany({ where: { campaignId: { in: ids }, firedAt: null }, select: { id: true, dueAt: true } });
+  for (let i = 0; i < timers.length; i += 50) await prisma.$transaction(timers.slice(i, i + 50).map((t) => prisma.timer.update({ where: { id: t.id }, data: { dueAt: new Date(t.dueAt.getTime() - ms) } })));
+  const total = Number(await getSetting("testClockOffsetMin", "0")) + minutes;
+  await setSetting("testClockOffsetMin", String(total));
+  return total;
 }
 async function sandboxReply(p) {
   const isUuid = /^[0-9a-f-]{36}$/i.test(p.inviteId);
   const inv = isUuid ? await prisma.invitation.findUnique({ where: { id: p.inviteId }, include: { creator: true, campaign: true } }) : (await prisma.invitation.findMany({ where: { code: { equals: p.inviteId, mode: "insensitive" }, ...p.campaignId ? { campaignId: p.campaignId } : {} }, include: { creator: true, campaign: true }, orderBy: { campaign: { uploadedAt: "desc" } }, take: 1 }))[0];
   if (!inv) return null;
+  if (inv.campaign.mode !== "test") throw new SandboxRefused("This campaign sends real email, so simulated replies are disabled for it. Reply by email from the creator's inbox, or upload the roster with ?mode=test to run a test campaign.");
   const last = await prisma.emailMessage.findFirst({ where: { invitationId: inv.id, direction: "OUT" }, orderBy: { createdAt: "desc" } });
   const thread = await prisma.emailMessage.findMany({ where: { invitationId: inv.id, direction: "OUT" }, select: { messageId: true }, orderBy: { createdAt: "asc" } });
   const subject = p.subject ?? (p.autoReply ? `Automatic reply: [${inv.code}] Collaboration invite` : `Re: ${last?.subject ?? `[${inv.code}] Collaboration invite`}`);
@@ -1752,7 +1782,7 @@ function counts(invs) {
   }
   return c;
 }
-var campaignView = (c, invs) => ({ id: c.id, name: c.name, fileName: c.fileName, status: c.status, uploadedAt: c.uploadedAt, launchedAt: c.launchedAt, hardDeadlineAt: c.hardDeadlineAt, summarySentAt: c.summarySentAt, counts: counts(invs) });
+var campaignView = (c, invs) => ({ id: c.id, name: c.name, mode: c.mode ?? "live", fileName: c.fileName, status: c.status, uploadedAt: c.uploadedAt, launchedAt: c.launchedAt, hardDeadlineAt: c.hardDeadlineAt, summarySentAt: c.summarySentAt, counts: counts(invs) });
 async function listCampaigns() {
   const cs = await prisma.campaign.findMany({ orderBy: { uploadedAt: "desc" }, include: { invitations: { select: { status: true } } } });
   return cs.map((c) => campaignView(c, c.invitations));
@@ -1805,7 +1835,7 @@ async function inviteDetail(id) {
     { ok: !esc, text: esc ? `Escalated: ${esc.term}` : "No exclusivity or ad-rights request detected" }
   ];
   return {
-    invite: { ...inviteRow(i), product: i.product, deliverables: i.deliverables, postingDeadline: i.postingDeadline, managerEmail: i.managerEmail, campaignId: i.campaignId, campaignName: i.campaign.name },
+    invite: { ...inviteRow(i), product: i.product, deliverables: i.deliverables, postingDeadline: i.postingDeadline, managerEmail: i.managerEmail, campaignId: i.campaignId, campaignName: i.campaign.name, campaignMode: i.campaign.mode ?? "live" },
     thread: thread.map(emailOut),
     ladder: { standard: i.standardFee, asked, max: i.maxFee, counterUsed: i.counterUsed, counterLimit: 1, currentOffer: i.currentOffer, agreedFee: i.agreedFee },
     ruleChecks: checks,
@@ -1915,6 +1945,8 @@ async function buildApp() {
   const settings = async () => ({
     emailMode: await emailMode(),
     sandboxAvailable: sandboxAllowed(),
+    defaultCampaignMode: await defaultCampaignMode(),
+    testCampaignsEnabled: testCampaignsEnabled(),
     clockMode: await clockMode(),
     classifier: classifierName(),
     gmailConfigured: gmailConfigured(),
@@ -1924,12 +1956,13 @@ async function buildApp() {
     now: (await clock.now()).toISOString()
   });
   const sandboxOnly = async (reply) => {
-    if (await emailMode() !== "sandbox") {
-      reply.code(403).send({ error: "Sandbox endpoints are disabled in Gmail mode." });
+    if (!testCampaignsEnabled()) {
+      reply.code(403).send({ error: "Test campaigns are disabled on this deployment." });
       return false;
     }
     return true;
   };
+  const parseMode = (v) => v === void 0 || v === null || v === "" ? void 0 : v === "live" || v === "test" ? v : null;
   const nf = (reply) => reply.code(404).send({ error: "Not found" });
   app.get("/api/health", async () => ({ ok: true }));
   app.get("/api/settings", settings);
@@ -1957,18 +1990,46 @@ async function buildApp() {
     return { ok: true };
   });
   app.get("/api/campaigns", listCampaigns);
+  const modeFor = async (reply, raw) => {
+    const m = parseMode(raw);
+    if (m === null) {
+      reply.code(400).send({ error: 'mode must be "live" or "test".' });
+      return null;
+    }
+    const mode = m ?? await defaultCampaignMode();
+    if (mode === "live" && !gmailConfigured()) {
+      reply.code(400).send({ error: "Live email is not connected on this deployment, so use mode=test (no email is sent, replies are simulated)." });
+      return null;
+    }
+    if (mode === "test" && !testCampaignsEnabled()) {
+      reply.code(400).send({ error: "Test campaigns are disabled on this deployment." });
+      return null;
+    }
+    return mode;
+  };
   app.post("/api/campaigns/upload", async (req, reply) => {
-    const file = await req.file();
+    if (!req.isMultipart?.()) return reply.code(400).send({ error: 'Send the roster as multipart/form-data with the .xlsx in the field "file" (curl -F file=@roster.xlsx).' });
+    const mode = await modeFor(reply, req.query.mode);
+    if (!mode) return;
+    let file;
+    try {
+      file = await req.file();
+    } catch {
+      return reply.code(400).send({ error: 'The upload could not be read. Send multipart/form-data with the .xlsx in the field "file".' });
+    }
     if (!file) return reply.code(400).send({ error: 'Attach the roster as multipart field "file".' });
     const buf = await file.toBuffer();
-    return uploadRoster(buf, file.filename || "roster.xlsx");
+    if (!buf.length) return reply.code(400).send({ error: "The uploaded file is empty." });
+    return uploadRoster(buf, file.filename || "roster.xlsx", "manager", mode);
   });
   app.post("/api/campaigns/import-url", async (req, reply) => {
     const url = (req.body ?? {}).url;
     if (typeof url !== "string" || !url.trim()) return reply.code(400).send({ error: 'Paste a Google Sheets link in "url".' });
+    const mode = await modeFor(reply, (req.body ?? {}).mode ?? req.query.mode);
+    if (!mode) return;
     try {
       const { buf, sheetId } = await fetchSheetXlsx(url);
-      return await uploadRoster(buf, `Google Sheet ${sheetId.slice(0, 10)}\u2026`);
+      return await uploadRoster(buf, `Google Sheet ${sheetId.slice(0, 10)}\u2026`, "manager", mode);
     } catch (e) {
       if (e instanceof SheetLinkError) return reply.code(400).send({ error: e.message, fix: e.fix });
       throw e;
@@ -1982,7 +2043,8 @@ async function buildApp() {
     }
   });
   app.post("/api/campaigns/:id/launch", async (req, reply) => {
-    if (await emailMode() === "gmail" && !gmailConfigured()) return reply.code(409).send({ error: "Connect Gmail before launching: set GMAIL_USER and GMAIL_APP_PASSWORD." });
+    const camp = await prisma.campaign.findUnique({ where: { id: req.params.id }, select: { mode: true } });
+    if (camp?.mode === "live" && !gmailConfigured()) return reply.code(409).send({ error: "Connect Gmail before launching a live campaign: set GMAIL_USER and GMAIL_APP_PASSWORD." });
     try {
       await launchCampaign(req.params.id);
       return { ok: true };
@@ -2073,12 +2135,18 @@ data: ${JSON.stringify({ id })}
     const t = setInterval(send, 1e3);
     req.raw.on("close", () => clearInterval(t));
   });
-  if (sandboxAllowed()) {
+  {
     app.post("/api/sandbox/reply", async (req, reply) => {
       if (!await sandboxOnly(reply)) return;
       const b = req.body ?? {};
       if (!b.inviteId || typeof b.body !== "string") return reply.code(400).send({ error: "inviteId and body are required" });
-      const inv = await sandboxReply({ inviteId: b.inviteId, campaignId: b.campaignId, body: b.body, fromEmail: b.fromEmail, subject: b.subject, autoReply: !!b.autoReply });
+      let inv;
+      try {
+        inv = await sandboxReply({ inviteId: b.inviteId, campaignId: b.campaignId, body: b.body, fromEmail: b.fromEmail, subject: b.subject, autoReply: !!b.autoReply });
+      } catch (e) {
+        if (e instanceof SandboxRefused) return reply.code(409).send({ error: e.message });
+        throw e;
+      }
       if (!inv) return reply.code(404).send({ error: "Invitation not found" });
       const cur = await prisma.invitation.findUniqueOrThrow({ where: { id: inv.id } });
       const emails = await prisma.emailMessage.findMany({ where: { invitationId: inv.id }, orderBy: { createdAt: "asc" } });
@@ -2088,9 +2156,9 @@ data: ${JSON.stringify({ id })}
       if (!await sandboxOnly(reply)) return;
       const minutes = Number((req.body ?? {}).minutes);
       if (!Number.isFinite(minutes) || minutes < 0) return reply.code(400).send({ error: "minutes must be a non-negative number" });
-      await clock.advance(minutes);
+      const offset = await advanceTestClock(minutes);
       await tick();
-      return { now: (await clock.now()).toISOString(), clockOffsetMin: await clock.offsetMin() };
+      return { now: (await clock.now()).toISOString(), clockOffsetMin: offset, appliesTo: "test campaigns" };
     });
     app.post("/api/sandbox/tick", async (_req, reply) => {
       if (!await sandboxOnly(reply)) return;
@@ -2100,7 +2168,7 @@ data: ${JSON.stringify({ id })}
     app.get("/api/sandbox/outbox", async (req, reply) => {
       if (!await sandboxOnly(reply)) return;
       const cid = req.query.campaignId;
-      const ms = await prisma.emailMessage.findMany({ where: { direction: "OUT", ...cid ? { campaignId: cid } : {} }, orderBy: { createdAt: "asc" } });
+      const ms = await prisma.emailMessage.findMany({ where: { direction: "OUT", mode: "sandbox", ...cid ? { campaignId: cid } : {} }, orderBy: { createdAt: "asc" } });
       return ms.map(emailOut);
     });
     app.post("/api/sandbox/reset", async (_req, reply) => {

@@ -24,6 +24,7 @@ model Campaign {
   id             String       @id @default(uuid())
   name           String
   fileName       String
+  mode           String       @default("live") // live = real email through Gmail | test = nothing leaves the app, replies are simulated
   status         String // VALIDATION_FAILED | READY | LIVE | COMPLETE
   problems       Json?
   mapping        Json?

@@ -3,7 +3,7 @@ import { validateRoster, renderCreatorEmail, ROSTER_ERROR_SUBJECT, type RawWorkb
 import { prisma } from '../db.js';
 import { clock } from '../clock.js';
 import { audit } from '../audit.js';
-import { timing } from '../settings.js';
+import { timing, defaultCampaignMode, type CampaignMode } from '../settings.js';
 import { planEmail, dispatchAll } from './outbox.js';
 import { applyEvent, fmtDate } from './invitations.js';
 
@@ -46,7 +46,8 @@ export interface ValidationView {
   preview?: { invitations: any[]; sampleEmail: { subject: string; body: string; to: string } };
 }
 
-export async function uploadRoster(buf: Buffer, fileName: string, actor = 'manager'): Promise<ValidationView> {
+export async function uploadRoster(buf: Buffer, fileName: string, actor = 'manager', requestedMode?: CampaignMode): Promise<ValidationView> {
+  const mode: CampaignMode = requestedMode ?? (await defaultCampaignMode());
   let wb: RawWorkbook;
   let result: RosterResult;
   const now = await clock.now();
@@ -59,7 +60,7 @@ export async function uploadRoster(buf: Buffer, fileName: string, actor = 'manag
   }
   const names = [...new Set(result.invitations.map((i) => i.campaign).filter(Boolean))];
   const campaign = await prisma.campaign.create({
-    data: { name: names.join(' / ') || fileName, fileName, status: result.ok ? 'READY' : 'VALIDATION_FAILED', problems: result.problems as any, mapping: result.mapping as any, uploadedAt: now },
+    data: { name: names.join(' / ') || fileName, fileName, mode, status: result.ok ? 'READY' : 'VALIDATION_FAILED', problems: result.problems as any, mapping: result.mapping as any, uploadedAt: now },
   });
   await audit(actor, 'roster_uploaded', { fileName, ok: result.ok, problems: result.problems.length, mapping: result.mapping }, { campaignId: campaign.id });
   if (!result.ok) {

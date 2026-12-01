@@ -8,10 +8,9 @@ const COLS: [string, string][] = [['awaiting', 'Awaiting'], ['negotiating', 'Neg
 export default function CampaignPage() {
   const { id } = useParams();
   const { data, error, loading, reload } = useApi<CampaignDetail>(`/api/campaigns/${id}`);
-  const { data: settingsData } = useApi<Settings>('/api/settings');
-  const sandboxOn = settingsData?.emailMode === 'sandbox';
   const [view, setViewS] = useState<'table' | 'board'>(() => { try { return localStorage.getItem('glowleaf.view') === 'board' ? 'board' : 'table'; } catch { return 'table'; } });
   const [q, setQ] = useState('');
+  const sandboxOn = data?.campaign?.mode === 'test';
   const setView = (v: 'table' | 'board') => { setViewS(v); try { localStorage.setItem('glowleaf.view', v); } catch { /* ignore */ } };
   if (error && !data) return <ErrorBox msg={error} retry={reload} />;
   if (loading || !data) return <Loading />;
@@ -26,7 +25,7 @@ export default function CampaignPage() {
       <div className="flex flex-wrap justify-between items-end gap-4">
         <div>
           <div className="text-muted">{STATUS_LABEL[c.status] ?? c.status} · {c.fileName}{c.launchedAt ? ` · launched ${fmtTime(c.launchedAt)}` : ''}</div>
-          <h1 data-testid="campaign-name" className="text-[28px]">{c.name}</h1>
+          <h1 data-testid="campaign-name" className="text-[28px] flex flex-wrap items-center gap-3">{c.name}{c.mode === 'test' && <span data-testid="test-run-badge" className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FCE7CF] text-[#8A4106]">TEST RUN · no real email</span>}</h1>
         </div>
         <div className="min-w-[280px]" data-testid="campaign-progress">
           <div className="flex justify-between gap-3 text-muted"><span data-testid="campaign-window">{closesText}</span><span><span data-testid="count-resolved">{k.resolved}</span> of {k.total} resolved</span></div>

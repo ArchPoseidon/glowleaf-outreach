@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type Counts = { total: number; resolved: number; confirmed: number; negotiating: number; awaiting: number; escalated: number; declined: number; noResponse: number };
-export type Campaign = { id: string; name: string; fileName: string; status: string; uploadedAt: string; launchedAt: string | null; hardDeadlineAt: string | null; summarySentAt: string | null; counts: Counts };
+export type Campaign = { id: string; name: string; mode?: 'live' | 'test'; fileName: string; status: string; uploadedAt: string; launchedAt: string | null; hardDeadlineAt: string | null; summarySentAt: string | null; counts: Counts };
 export type InviteRow = { id: string; code: string; creatorName: string; creatorEmail: string; niche: string; status: string; standardFee: number; maxFee: number; currentOffer: number | null; agreedFee: number | null; counterUsed: number; clarifyUsed: number; reminderUsed: number; flagged: boolean; lastEvent: string; nextStep: string; updatedAt: string };
 export type Escalation = { inviteId: string; code: string; creatorName: string; term: string; notes: string; at: string; handledAt?: string | null; handledNote?: string | null };
-export type EscalationItem = Escalation & { campaignId: string; campaignName: string; campaignStatus: string; creatorEmail: string; inviteStatus: string; offerOnTable: number; maxFee: number; managerEmail: string; threadSubject: string };
+export type EscalationItem = Escalation & { campaignId: string; campaignName: string; campaignMode?: 'live' | 'test'; campaignStatus: string; creatorEmail: string; inviteStatus: string; offerOnTable: number; maxFee: number; managerEmail: string; threadSubject: string };
 export type EscalationList = { open: number; items: EscalationItem[] };
-export type LaunchCheck = { campaignId: string; status: string; invitations: number; emailMode: 'sandbox' | 'gmail'; sender: string; overlaps: { code: string; creatorName: string; creatorEmail: string; otherCampaign: string; otherCode: string; otherStatus: string }[]; blocked: { code: string; creatorName: string; creatorEmail: string }[] };
+export type LaunchCheck = { campaignId: string; campaignMode?: 'live' | 'test'; status: string; invitations: number; emailMode: 'sandbox' | 'gmail'; sender: string; overlaps: { code: string; creatorName: string; creatorEmail: string; otherCampaign: string; otherCode: string; otherStatus: string }[]; blocked: { code: string; creatorName: string; creatorEmail: string }[] };
 export type Activity = { id: string | number; at: string; text: string; inviteId: string | null };
 export type CampaignDetail = { campaign: Campaign & { elapsedMin: number; windowMin: number }; invitations: InviteRow[]; needsDecision: Escalation[]; activity: Activity[] };
 export type EmailOut = { id: string; direction: 'IN' | 'OUT'; kind: string; subject: string; body: string; from: string; to: string; at: string; status: string; messageId: string; flags: string[]; blockReason: string | null; inviteCode?: string | null };
 export type ClassifierRun = { id: string; adapter: string; at: string; input: { cleanedBody: string; rawBody: string; lastEmail: unknown; offeredFee: unknown; brief: unknown }; output: unknown; decision: { event: unknown; note: string }; error: string | null };
 export type InviteDetail = {
-  invite: InviteRow & { product: string; deliverables: string; postingDeadline: string; managerEmail: string; campaignId: string; campaignName: string };
+  invite: InviteRow & { product: string; deliverables: string; postingDeadline: string; managerEmail: string; campaignId: string; campaignName: string; campaignMode?: 'live' | 'test' };
   thread: EmailOut[];
   ladder: { standard: number; asked: number | null; max: number; counterUsed: number; counterLimit: number; currentOffer: number | null; agreedFee: number | null };
   ruleChecks: { ok: boolean; text: string }[];
   classifierRuns: ClassifierRun[];
   escalation: Escalation | null;
 };
-export type Settings = { emailMode: 'sandbox' | 'gmail'; sandboxAvailable?: boolean; clockMode: 'demo' | 'real'; classifier: string; gmailConfigured: boolean; geminiConfigured: boolean; timing: { reminderMin: number; noResponseMin: number; hardDeadlineMin: number }; clockOffsetMin: number; now: string };
+export type Settings = { emailMode: 'sandbox' | 'gmail'; sandboxAvailable?: boolean; defaultCampaignMode?: 'live' | 'test'; testCampaignsEnabled?: boolean; clockMode: 'demo' | 'real'; classifier: string; gmailConfigured: boolean; geminiConfigured: boolean; timing: { reminderMin: number; noResponseMin: number; hardDeadlineMin: number }; clockOffsetMin: number; now: string };
 export type Problem = { check: string; sheet?: string; row?: number; message: string; fix: string };
 export type PreviewInvite = { code: string; creatorName: string; creatorEmail: string; product: string; standardFee: number; maxFee: number; deliverables: string; postingDeadline: string; managerEmail: string };
 export type Validation = { campaignId: string; valid: boolean; problems: Problem[]; managersEmailed: string[]; preview?: { invitations: PreviewInvite[]; sampleEmail: { subject: string; body: string; to: string } } };

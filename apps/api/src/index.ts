@@ -3,7 +3,7 @@ import Fastify from 'fastify';
 import multipart from '@fastify/multipart';
 import cors from '@fastify/cors';
 import {
-  prisma, env, clock, emailMode, sandboxAllowed, clockMode, timing, setSetting, gmailConfigured, geminiConfigured, classifierName, uploadRoster, getValidation, launchCampaign, LaunchError,
+  prisma, env, clock, emailMode, sandboxAllowed, testCampaignsEnabled, defaultCampaignMode, advanceTestClock, SandboxRefused, clockMode, timing, setSetting, gmailConfigured, geminiConfigured, classifierName, uploadRoster, getValidation, launchCampaign, LaunchError,
   listCampaigns, campaignDetail, fetchSheetXlsx, SheetLinkError, listEscalations, setEscalationHandled, launchCheck, exportCsv, exportXlsx, NotFound, campaignState, inviteDetail, mailbox, auditLog, RULES, sandboxReply, resetSandbox, tick,
 } from '@glowleaf/server';
 import { emailOut } from '@glowleaf/server';
@@ -69,10 +69,12 @@ export async function buildApp() {
   });
 
   const settings = async () => ({
-    emailMode: await emailMode(), sandboxAvailable: sandboxAllowed(), clockMode: await clockMode(), classifier: classifierName(), gmailConfigured: gmailConfigured(), geminiConfigured: geminiConfigured(),
+    emailMode: await emailMode(), sandboxAvailable: sandboxAllowed(), defaultCampaignMode: await defaultCampaignMode(), testCampaignsEnabled: testCampaignsEnabled(), clockMode: await clockMode(), classifier: classifierName(), gmailConfigured: gmailConfigured(), geminiConfigured: geminiConfigured(),
     timing: await timing(), clockOffsetMin: await clock.offsetMin(), now: (await clock.now()).toISOString(),
   });
-  const sandboxOnly = async (reply: any) => { if ((await emailMode()) !== 'sandbox') { reply.code(403).send({ error: 'Sandbox endpoints are disabled in Gmail mode.' }); return false; } return true; };
+  // The test API (simulated replies, clock jumps, outbox, reset) only ever acts on TEST campaigns; live campaigns send real email and are never touched by it.
+  const sandboxOnly = async (reply: any) => { if (!testCampaignsEnabled()) { reply.code(403).send({ error: 'Test campaigns are disabled on this deployment.' }); return false; } return true; };
+  const parseMode = (v: unknown): 'live' | 'test' | undefined | null => (v === undefined || v === null || v === '' ? undefined : v === 'live' || v === 'test' ? v : null);
   const nf = (reply: any) => reply.code(404).send({ error: 'Not found' });
 
   app.get('/api/health', async () => ({ ok: true }));
@@ -105,19 +107,36 @@ export async function buildApp() {
   });
 
   app.get('/api/campaigns', listCampaigns);
+  // Mode is chosen when a campaign is uploaded: ?mode=live (real email through Gmail) or ?mode=test (nothing is sent; replies are simulated with the test API).
+  // Without the parameter the deployment's default applies (test unless DEFAULT_CAMPAIGN_MODE=live), so a script that omits it can never send real email by accident.
+  const modeFor = async (reply: any, raw: unknown) => {
+    const m = parseMode(raw);
+    if (m === null) { reply.code(400).send({ error: 'mode must be "live" or "test".' }); return null; }
+    const mode = m ?? (await defaultCampaignMode());
+    if (mode === 'live' && !gmailConfigured()) { reply.code(400).send({ error: 'Live email is not connected on this deployment, so use mode=test (no email is sent, replies are simulated).' }); return null; }
+    if (mode === 'test' && !testCampaignsEnabled()) { reply.code(400).send({ error: 'Test campaigns are disabled on this deployment.' }); return null; }
+    return mode;
+  };
   app.post('/api/campaigns/upload', async (req, reply) => {
-    const file = await (req as any).file();
+    if (!(req as any).isMultipart?.()) return reply.code(400).send({ error: 'Send the roster as multipart/form-data with the .xlsx in the field "file" (curl -F file=@roster.xlsx).' });
+    const mode = await modeFor(reply, (req.query as any).mode);
+    if (!mode) return;
+    let file: any;
+    try { file = await (req as any).file(); } catch { return reply.code(400).send({ error: 'The upload could not be read. Send multipart/form-data with the .xlsx in the field "file".' }); }
     if (!file) return reply.code(400).send({ error: 'Attach the roster as multipart field "file".' });
     const buf = await file.toBuffer();
-    return uploadRoster(buf, file.filename || 'roster.xlsx');
+    if (!buf.length) return reply.code(400).send({ error: 'The uploaded file is empty.' });
+    return uploadRoster(buf, file.filename || 'roster.xlsx', 'manager', mode);
   });
   // Import from a Google Sheets link shared as "Anyone with the link can view". Same checks as a file upload.
   app.post('/api/campaigns/import-url', async (req, reply) => {
     const url = ((req.body ?? {}) as any).url;
     if (typeof url !== 'string' || !url.trim()) return reply.code(400).send({ error: 'Paste a Google Sheets link in "url".' });
+    const mode = await modeFor(reply, ((req.body ?? {}) as any).mode ?? (req.query as any).mode);
+    if (!mode) return;
     try {
       const { buf, sheetId } = await fetchSheetXlsx(url);
-      return await uploadRoster(buf, `Google Sheet ${sheetId.slice(0, 10)}…`);
+      return await uploadRoster(buf, `Google Sheet ${sheetId.slice(0, 10)}…`, 'manager', mode);
     } catch (e) {
       if (e instanceof SheetLinkError) return reply.code(400).send({ error: e.message, fix: e.fix });
       throw e;
@@ -125,7 +144,8 @@ export async function buildApp() {
   });
   app.get('/api/campaigns/:id/validation', async (req, reply) => { try { return await getValidation((req.params as any).id); } catch { return nf(reply); } });
   app.post('/api/campaigns/:id/launch', async (req, reply) => {
-    if ((await emailMode()) === 'gmail' && !gmailConfigured()) return reply.code(409).send({ error: 'Connect Gmail before launching: set GMAIL_USER and GMAIL_APP_PASSWORD.' });
+    const camp = await prisma.campaign.findUnique({ where: { id: (req.params as any).id }, select: { mode: true } });
+    if (camp?.mode === 'live' && !gmailConfigured()) return reply.code(409).send({ error: 'Connect Gmail before launching a live campaign: set GMAIL_USER and GMAIL_APP_PASSWORD.' });
     // Launch sends the invitations itself; mail checks and timers run on the next read or tick, so this returns quickly.
     try { await launchCampaign((req.params as any).id); return { ok: true }; }
     catch (e) { if (e instanceof LaunchError) return reply.code(409).send({ error: e.message }); return reply.code(404).send({ error: 'Not found' }); }
@@ -182,13 +202,15 @@ export async function buildApp() {
     req.raw.on('close', () => clearInterval(t));
   });
 
-  // ---- Sandbox / test API: only exists in a test deployment (ALLOW_SANDBOX=1). The live app has no simulated replies at all. ----
-  if (sandboxAllowed()) {
+  // ---- Test API from the brief. Acts on TEST campaigns only; refuses live ones. ----
+  {
     app.post('/api/sandbox/reply', async (req, reply) => {
       if (!(await sandboxOnly(reply))) return;
       const b = (req.body ?? {}) as any;
       if (!b.inviteId || typeof b.body !== 'string') return reply.code(400).send({ error: 'inviteId and body are required' });
-      const inv = await sandboxReply({ inviteId: b.inviteId, campaignId: b.campaignId, body: b.body, fromEmail: b.fromEmail, subject: b.subject, autoReply: !!b.autoReply });
+      let inv: Awaited<ReturnType<typeof sandboxReply>>;
+      try { inv = await sandboxReply({ inviteId: b.inviteId, campaignId: b.campaignId, body: b.body, fromEmail: b.fromEmail, subject: b.subject, autoReply: !!b.autoReply }); }
+      catch (e) { if (e instanceof SandboxRefused) return reply.code(409).send({ error: e.message }); throw e; }
       if (!inv) return reply.code(404).send({ error: 'Invitation not found' });
       const cur = await prisma.invitation.findUniqueOrThrow({ where: { id: inv.id } });
       const emails = await prisma.emailMessage.findMany({ where: { invitationId: inv.id }, orderBy: { createdAt: 'asc' } });
@@ -198,15 +220,15 @@ export async function buildApp() {
       if (!(await sandboxOnly(reply))) return;
       const minutes = Number(((req.body ?? {}) as any).minutes);
       if (!Number.isFinite(minutes) || minutes < 0) return reply.code(400).send({ error: 'minutes must be a non-negative number' });
-      await clock.advance(minutes);
+      const offset = await advanceTestClock(minutes); // test campaigns only; live campaigns keep real time
       await tick();
-      return { now: (await clock.now()).toISOString(), clockOffsetMin: await clock.offsetMin() };
+      return { now: (await clock.now()).toISOString(), clockOffsetMin: offset, appliesTo: 'test campaigns' };
     });
     app.post('/api/sandbox/tick', async (_req, reply) => { if (!(await sandboxOnly(reply))) return; await tick(); return { ok: true }; });
     app.get('/api/sandbox/outbox', async (req, reply) => {
       if (!(await sandboxOnly(reply))) return;
       const cid = (req.query as any).campaignId as string | undefined;
-      const ms = await prisma.emailMessage.findMany({ where: { direction: 'OUT', ...(cid ? { campaignId: cid } : {}) }, orderBy: { createdAt: 'asc' } });
+      const ms = await prisma.emailMessage.findMany({ where: { direction: 'OUT', mode: 'sandbox', ...(cid ? { campaignId: cid } : {}) }, orderBy: { createdAt: 'asc' } });
       return ms.map(emailOut);
     });
     app.post('/api/sandbox/reset', async (_req, reply) => { if (!(await sandboxOnly(reply))) return; await resetSandbox(); return { ok: true }; });

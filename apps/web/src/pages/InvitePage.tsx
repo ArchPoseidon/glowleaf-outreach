@@ -73,10 +73,10 @@ export default function InvitePage() {
           <div className="card p-4"><h2 className="text-base mb-2">Rule checks</h2>
             {ruleChecks.length === 0 && <p className="text-muted">None yet.</p>}
             {ruleChecks.map((r, idx) => <p key={idx} data-testid={`rule-check-${idx}`} className={r.ok ? 'text-[#14532D]' : 'text-[#8A1C1C]'}>{r.ok ? '✓' : '✗'} {r.text}</p>)}</div>
-          {settings?.emailMode === 'sandbox' && CLOSED.includes(i.status) && (
+          {i.campaignMode === 'test' && CLOSED.includes(i.status) && (
             <p data-testid="sim-closed-note" className="card p-3 text-sm bg-[#EEF0EE]">This invitation is closed ({i.status === 'ESCALATED' ? 'waiting on the manager' : 'final'}). A simulated reply will be stored and shown, but nothing is sent and the status does not change.</p>
           )}
-          {settings?.emailMode === 'sandbox' && <SimPanel inviteId={i.id} campaignId={i.campaignId} defaultFrom={i.creatorEmail} onDone={reload} />}
+          {i.campaignMode === 'test' && <SimPanel inviteId={i.id} campaignId={i.campaignId} defaultFrom={i.creatorEmail} onDone={reload} />}
         </aside>
       </div>
     </>

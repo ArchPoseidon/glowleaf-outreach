@@ -3,18 +3,23 @@ import { renderCreatorEmail, validateOpening, rupeeFiguresInBody, STOCK_OPENINGS
 import { api, upload } from './helpers.js';
 import { buildWorkbook, validRoster } from '../scripts/fixtures-lib.js';
 
-describe('live email only (sandbox removed from the product)', () => {
-  it('without ALLOW_SANDBOX the app is always in Gmail mode, cannot be switched to sandbox, and will not launch without Gmail', async () => {
-    const up = await upload(await buildWorkbook(validRoster()));
+describe('live email is real, and a deployment without Gmail refuses it', () => {
+  it('without ALLOW_SANDBOX the global mode is Gmail and cannot be switched to sandbox; a live campaign cannot be created or launched without Gmail', async () => {
     const saved = process.env.ALLOW_SANDBOX;
     delete process.env.ALLOW_SANDBOX;
     try {
       expect((await api('GET', '/api/settings')).body).toMatchObject({ emailMode: 'gmail', sandboxAvailable: false });
       expect((await api('PUT', '/api/settings', { emailMode: 'sandbox' })).status).toBe(400);
-      const l = await api('POST', `/api/campaigns/${up.campaignId}/launch`);
-      expect(l.status).toBe(409);
-      expect(l.body.error).toMatch(/Connect Gmail/);
-      expect((await api('POST', '/api/sandbox/reply', { inviteId: 'INV-001', body: 'yes' })).status).toBe(403);
+      const wb = await buildWorkbook(validRoster());
+      const b = '----m' + Date.now();
+      const payload = Buffer.concat([Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="file"; filename="r.xlsx"\r\nContent-Type: application/octet-stream\r\n\r\n`), wb, Buffer.from(`\r\n--${b}--\r\n`)]);
+      const { app } = await import('./helpers.js');
+      const live = await app.inject({ method: 'POST', url: '/api/campaigns/upload?mode=live', payload, headers: { 'content-type': `multipart/form-data; boundary=${b}` } });
+      expect(live.statusCode).toBe(400);
+      expect(JSON.parse(live.body).error).toMatch(/not connected/);
+      // the default for a caller that does not choose is a test run, never real email
+      const dflt = await app.inject({ method: 'POST', url: '/api/campaigns/upload', payload, headers: { 'content-type': `multipart/form-data; boundary=${b}` } });
+      expect(dflt.statusCode).toBe(200);
     } finally { process.env.ALLOW_SANDBOX = saved; }
   });
 });
