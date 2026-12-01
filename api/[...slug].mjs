@@ -1698,23 +1698,38 @@ async function buildApp() {
   });
   const accessKey = env("ACCESS_KEY", "");
   const same2 = (a, b) => typeof a === "string" && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-  app.addHook("onRequest", async (req, reply) => {
-    if (!accessKey) return;
-    const path2 = req.url.split("?")[0];
-    if (path2 === "/api/health" || path2 === "/api/unlock" || !path2.startsWith("/api/")) return;
+  const isOwner = (req) => {
+    if (!accessKey) return true;
     const jar = {};
     for (const part of (req.headers.cookie ?? "").split(";")) {
       const i = part.indexOf("=");
       if (i > 0) jar[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
     }
-    if (!same2(jar.glowleaf_key ?? req.headers["x-access-key"], accessKey)) return reply.code(401).send({ error: "This app is private. Open it from your private link (the one ending in ?key=\u2026)." });
+    return same2(jar.glowleaf_key ?? req.headers["x-access-key"], accessKey);
+  };
+  const OWNER_ONLY = (m, p) => m === "PUT" && p === "/api/settings" || p === "/api/sandbox/reset" || p === "/api/sandbox/clock/advance" || /^\/api\/escalations\/[^/]+\/handled$/.test(p) || /\/export$/.test(p) || p === "/api/cron/tick";
+  app.addHook("onRequest", async (req, reply) => {
+    if (!accessKey) return;
+    const path2 = req.url.split("?")[0];
+    if (path2 === "/api/health" || path2 === "/api/unlock" || !path2.startsWith("/api/")) return;
+    req.owner = isOwner(req);
+    if (req.owner) return;
+    if (OWNER_ONLY(req.method, path2)) return reply.code(403).send({ error: "Only the owner can do this. This is a public demo: you can look around and run the sandbox." });
+    if (req.method !== "GET" && req.method !== "HEAD" && path2 !== "/api/tick" && await emailMode() !== "sandbox") {
+      return reply.code(403).send({ error: "Live email mode is on, so only the owner can make changes right now. You can still look around." });
+    }
+  });
+  app.addHook("onSend", async (req, _reply, payload) => {
+    if (!accessKey || req.owner !== false || typeof payload !== "string") return payload;
+    return payload.replace(/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g, "$1***@$2");
   });
   app.get("/api/unlock", async (req, reply) => {
-    if (!accessKey) return { ok: true, open: true };
+    if (!accessKey) return { ok: true, open: true, owner: true };
     if (!same2(req.query.key, accessKey)) return reply.code(401).send({ error: "That key is not right." });
     reply.header("Set-Cookie", `glowleaf_key=${encodeURIComponent(accessKey)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`);
-    return { ok: true };
+    return { ok: true, owner: true };
   });
+  app.get("/api/whoami", async (req) => ({ owner: isOwner(req), publicDemo: !!accessKey && !isOwner(req) }));
   const settings = async () => ({
     emailMode: await emailMode(),
     clockMode: await clockMode(),

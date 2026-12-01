@@ -1,5 +1,11 @@
 import { NavLink, Route, Routes, Navigate, Link } from 'react-router-dom';
 import { EscalationList, Settings, useApi, useTicker } from './api';
+
+function DemoBanner() {
+  const { data } = useApi<{ owner: boolean; publicDemo: boolean }>('/api/whoami');
+  if (!data?.publicDemo) return null;
+  return <div data-testid="demo-banner" role="status" className="card p-3 bg-[#FFF7EE] !border-[#E8B777]">Public demo: you can upload a sheet and run the sandbox with simulated replies. Real email, settings and exports are owner-only, and email addresses are masked.</div>;
+}
 import Campaigns from './pages/Campaigns';
 import Upload from './pages/Upload';
 import CampaignPage from './pages/CampaignPage';
@@ -52,6 +58,7 @@ export default function App() {
     <div className="md:flex min-h-screen">
       <Sidebar />
       <main className="flex-1 min-w-0 p-4 md:p-8 flex flex-col gap-5">
+        <DemoBanner />
         <Routes>
           <Route path="/" element={<Navigate to="/campaigns" replace />} />
           <Route path="/campaigns" element={<Campaigns />} />

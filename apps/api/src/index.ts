@@ -17,24 +17,44 @@ export async function buildApp() {
     try { done(null, body ? JSON.parse(body as string) : {}); } catch (e) { (e as any).statusCode = 400; done(e as Error, undefined); }
   });
 
-  // Private-link gate (no accounts). When ACCESS_KEY is set, every API call except health needs the key, carried in a cookie that
-  // /api/unlock?key=... sets once. Leave ACCESS_KEY empty for local development.
+  // Access tiers (no accounts). Set ACCESS_KEY and the owner opens the app once from a private link (/?key=...), which sets a cookie.
+  //   Owner:   everything.
+  //   Visitor: can look around and run a SANDBOX demo (upload, launch, simulated replies). Emails are masked, and anything that could send
+  //            real email or change shared state is refused: settings, reset, clock jumps, exports, and every write while live Gmail mode is on.
+  // Leave ACCESS_KEY empty for local development (everything open).
   const accessKey = env('ACCESS_KEY', '');
   const same = (a: unknown, b: string) => typeof a === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const isOwner = (req: any): boolean => {
+    if (!accessKey) return true;
+    const jar: Record<string, string> = {};
+    for (const part of (req.headers.cookie ?? '').split(';')) { const i = part.indexOf('='); if (i > 0) jar[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); }
+    return same(jar.glowleaf_key ?? req.headers['x-access-key'], accessKey);
+  };
+  const OWNER_ONLY = (m: string, p: string) =>
+    (m === 'PUT' && p === '/api/settings') || p === '/api/sandbox/reset' || p === '/api/sandbox/clock/advance' || /^\/api\/escalations\/[^/]+\/handled$/.test(p) || /\/export$/.test(p) || p === '/api/cron/tick';
   app.addHook('onRequest', async (req, reply) => {
     if (!accessKey) return;
     const path = req.url.split('?')[0];
     if (path === '/api/health' || path === '/api/unlock' || !path.startsWith('/api/')) return;
-    const jar: Record<string, string> = {};
-    for (const part of (req.headers.cookie ?? '').split(';')) { const i = part.indexOf('='); if (i > 0) jar[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); }
-    if (!same(jar.glowleaf_key ?? req.headers['x-access-key'], accessKey)) return reply.code(401).send({ error: 'This app is private. Open it from your private link (the one ending in ?key=…).' });
+    (req as any).owner = isOwner(req);
+    if ((req as any).owner) return;
+    if (OWNER_ONLY(req.method, path)) return reply.code(403).send({ error: 'Only the owner can do this. This is a public demo: you can look around and run the sandbox.' });
+    if (req.method !== 'GET' && req.method !== 'HEAD' && path !== '/api/tick' && (await emailMode()) !== 'sandbox') {
+      return reply.code(403).send({ error: 'Live email mode is on, so only the owner can make changes right now. You can still look around.' });
+    }
+  });
+  // Visitors never see real addresses: u***@domain.
+  app.addHook('onSend', async (req, _reply, payload) => {
+    if (!accessKey || (req as any).owner !== false || typeof payload !== 'string') return payload;
+    return payload.replace(/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g, '$1***@$2');
   });
   app.get('/api/unlock', async (req, reply) => {
-    if (!accessKey) return { ok: true, open: true };
+    if (!accessKey) return { ok: true, open: true, owner: true };
     if (!same((req.query as any).key, accessKey)) return reply.code(401).send({ error: 'That key is not right.' });
     reply.header('Set-Cookie', `glowleaf_key=${encodeURIComponent(accessKey)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`);
-    return { ok: true };
+    return { ok: true, owner: true };
   });
+  app.get('/api/whoami', async (req) => ({ owner: isOwner(req), publicDemo: !!accessKey && !isOwner(req) }));
 
   const settings = async () => ({
     emailMode: await emailMode(), clockMode: await clockMode(), classifier: classifierName(), gmailConfigured: gmailConfigured(), geminiConfigured: geminiConfigured(),
