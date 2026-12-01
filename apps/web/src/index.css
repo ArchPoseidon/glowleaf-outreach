@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { @apply bg-bg text-ink font-sans text-sm; margin: 0; }
+h1, h2, h3 { @apply font-display font-semibold; }
+/* Visible keyboard focus everywhere (WCAG 2.4.7 / 2.4.11), using existing palette tokens only. */
+:focus-visible { outline: 2px solid theme('colors.brand'); outline-offset: 2px; }
+nav :focus-visible { outline-color: theme('colors.mint'); }
+.back-link { @apply inline-block py-1.5 text-brand; }
+@layer components {
+  .card { @apply bg-white border border-line rounded-xl; }
+  .btn { @apply inline-flex items-center justify-center min-h-[36px] px-3.5 border border-brand bg-white text-brand rounded-lg font-medium cursor-pointer; }
+  .btn-p { @apply bg-brand text-white; }
+  .btn:disabled { @apply opacity-40 cursor-not-allowed; }
+  .inp { @apply w-full border border-line rounded-lg p-2 bg-white; }
+  .th { @apply text-left text-muted text-xs font-medium px-3 py-2.5; }
+  .td { @apply px-3 py-2.5 border-t border-[#EEF0EE] align-top; }
+  .err { @apply bg-[#FDECEC] text-[#8A1C1C] rounded-lg px-3 py-2.5; }
+}

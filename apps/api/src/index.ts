@@ -1,0 +1,147 @@
+import Fastify from 'fastify';
+import multipart from '@fastify/multipart';
+import cors from '@fastify/cors';
+import {
+  prisma, env, clock, emailMode, clockMode, timing, setSetting, gmailConfigured, geminiConfigured, classifierName, uploadRoster, getValidation, launchCampaign, LaunchError,
+  listCampaigns, campaignDetail, fetchSheetXlsx, SheetLinkError, listEscalations, setEscalationHandled, launchCheck, exportCsv, exportXlsx, NotFound, campaignState, inviteDetail, mailbox, auditLog, RULES, sandboxReply, resetSandbox, tick,
+} from '@glowleaf/server';
+import { emailOut } from '@glowleaf/server';
+
+export async function buildApp() {
+  const app = Fastify({ logger: false, bodyLimit: 20 * 1024 * 1024 });
+  await app.register(cors, { origin: true });
+  await app.register(multipart, { limits: { fileSize: 15 * 1024 * 1024 } });
+  // Accept POSTs that declare JSON but send no body (common for launch/reset/tick from test scripts).
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    try { done(null, body ? JSON.parse(body as string) : {}); } catch (e) { (e as any).statusCode = 400; done(e as Error, undefined); }
+  });
+
+  const settings = async () => ({
+    emailMode: await emailMode(), clockMode: await clockMode(), classifier: classifierName(), gmailConfigured: gmailConfigured(), geminiConfigured: geminiConfigured(),
+    timing: await timing(), clockOffsetMin: await clock.offsetMin(), now: (await clock.now()).toISOString(),
+  });
+  const sandboxOnly = async (reply: any) => { if ((await emailMode()) !== 'sandbox') { reply.code(403).send({ error: 'Sandbox endpoints are disabled in Gmail mode.' }); return false; } return true; };
+  const nf = (reply: any) => reply.code(404).send({ error: 'Not found' });
+
+  app.get('/api/health', async () => ({ ok: true }));
+  app.get('/api/settings', settings);
+  app.put('/api/settings', async (req, reply) => {
+    const b = (req.body ?? {}) as any;
+    if (b.emailMode === 'gmail' && !gmailConfigured()) return reply.code(400).send({ error: 'Gmail is not configured: set GMAIL_USER and GMAIL_APP_PASSWORD in .env.' });
+    if (b.emailMode === 'gmail' && (await emailMode()) !== 'gmail') await setSetting('gmailSince', new Date().toISOString()); // inbox cut-off: only mail from now on
+    if (b.emailMode === 'sandbox' || b.emailMode === 'gmail') await setSetting('emailMode', b.emailMode);
+    if (b.clockMode === 'demo' || b.clockMode === 'real') await setSetting('clockMode', b.clockMode);
+    return settings();
+  });
+
+  app.get('/api/campaigns', listCampaigns);
+  app.post('/api/campaigns/upload', async (req, reply) => {
+    const file = await (req as any).file();
+    if (!file) return reply.code(400).send({ error: 'Attach the roster as multipart field "file".' });
+    const buf = await file.toBuffer();
+    return uploadRoster(buf, file.filename || 'roster.xlsx');
+  });
+  // Import from a Google Sheets link shared as "Anyone with the link can view". Same checks as a file upload.
+  app.post('/api/campaigns/import-url', async (req, reply) => {
+    const url = ((req.body ?? {}) as any).url;
+    if (typeof url !== 'string' || !url.trim()) return reply.code(400).send({ error: 'Paste a Google Sheets link in "url".' });
+    try {
+      const { buf, sheetId } = await fetchSheetXlsx(url);
+      return await uploadRoster(buf, `Google Sheet ${sheetId.slice(0, 10)}…`);
+    } catch (e) {
+      if (e instanceof SheetLinkError) return reply.code(400).send({ error: e.message, fix: e.fix });
+      throw e;
+    }
+  });
+  app.get('/api/campaigns/:id/validation', async (req, reply) => { try { return await getValidation((req.params as any).id); } catch { return nf(reply); } });
+  app.post('/api/campaigns/:id/launch', async (req, reply) => {
+    try { await launchCampaign((req.params as any).id); await tick(); return { ok: true }; }
+    catch (e) { if (e instanceof LaunchError) return reply.code(409).send({ error: e.message }); return reply.code(404).send({ error: 'Not found' }); }
+  });
+  app.get('/api/campaigns/:id', async (req, reply) => (await campaignDetail((req.params as any).id)) ?? nf(reply));
+  app.get('/api/campaigns/:id/state', async (req, reply) => (await campaignState((req.params as any).id)) ?? nf(reply));
+  app.get('/api/campaigns/:id/summary', async (req, reply) => {
+    const c = await prisma.campaign.findUnique({ where: { id: (req.params as any).id } });
+    if (!c) return nf(reply);
+    return { ready: !!c.summarySentAt, text: c.summaryText, sentAt: c.summarySentAt };
+  });
+  app.get('/api/campaigns/:id/launch-check', async (req, reply) => {
+    try { return await launchCheck((req.params as any).id); } catch (e) { if (e instanceof NotFound) return nf(reply); throw e; }
+  });
+  app.get('/api/campaigns/:id/export', async (req, reply) => {
+    const format = ((req.query as any).format ?? 'csv').toString();
+    try {
+      if (format === 'xlsx') {
+        const f = await exportXlsx((req.params as any).id);
+        return reply.header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('Content-Disposition', `attachment; filename="${f.fileName}"`).send(f.body);
+      }
+      if (format !== 'csv') return reply.code(400).send({ error: 'format must be csv or xlsx' });
+      const f = await exportCsv((req.params as any).id);
+      return reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', `attachment; filename="${f.fileName}"`).send(f.body);
+    } catch (e) { if (e instanceof NotFound) return nf(reply); throw e; }
+  });
+
+  // Escalation inbox. Marking handled records the manager's outcome only: no status, fee or email change.
+  app.get('/api/escalations', async (req) => {
+    const f = ((req.query as any).status ?? 'open').toString();
+    return listEscalations(f === 'handled' || f === 'all' ? f : 'open');
+  });
+  app.post('/api/escalations/:inviteId/handled', async (req, reply) => {
+    const b = (req.body ?? {}) as any;
+    try { return await setEscalationHandled((req.params as any).inviteId, b.handled !== false, typeof b.note === 'string' ? b.note : undefined); }
+    catch (e) { if (e instanceof NotFound) return nf(reply); throw e; }
+  });
+  app.get('/api/invitations/:id', async (req, reply) => { try { return (await inviteDetail((req.params as any).id)) ?? nf(reply); } catch { return nf(reply); } });
+  app.get('/api/mailbox', async (req) => { const q = req.query as any; return mailbox(q.folder ?? 'all', q.campaignId || undefined); });
+  app.get('/api/audit', async (req) => auditLog(Number((req.query as any).limit) || 200));
+  app.get('/api/rules', async () => ({ rules: RULES, dnc: (await prisma.doNotContact.findMany({ orderBy: { at: 'desc' } })).map((d) => ({ email: d.email, reason: d.reason, at: d.at })) }));
+
+  // Live updates: poll the audit table so changes made by the worker process are seen too.
+  app.get('/api/events', (req, reply) => {
+    reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'Access-Control-Allow-Origin': '*' });
+    let lastId = -1;
+    const send = async () => {
+      try { const a = await prisma.auditEvent.aggregate({ _max: { id: true } }); const id = a._max.id ?? 0; if (id !== lastId) { if (lastId !== -1) reply.raw.write(`event: change\ndata: ${JSON.stringify({ id })}\n\n`); lastId = id; } else reply.raw.write(': ping\n\n'); } catch { /* ignore */ }
+    };
+    reply.raw.write('retry: 3000\n\n');
+    void send();
+    const t = setInterval(send, 1000);
+    req.raw.on('close', () => clearInterval(t));
+  });
+
+  // ---- Sandbox / test API ----
+  app.post('/api/sandbox/reply', async (req, reply) => {
+    if (!(await sandboxOnly(reply))) return;
+    const b = (req.body ?? {}) as any;
+    if (!b.inviteId || typeof b.body !== 'string') return reply.code(400).send({ error: 'inviteId and body are required' });
+    const inv = await sandboxReply({ inviteId: b.inviteId, campaignId: b.campaignId, body: b.body, fromEmail: b.fromEmail, subject: b.subject, autoReply: !!b.autoReply });
+    if (!inv) return reply.code(404).send({ error: 'Invitation not found' });
+    const cur = await prisma.invitation.findUniqueOrThrow({ where: { id: inv.id } });
+    const emails = await prisma.emailMessage.findMany({ where: { invitationId: inv.id }, orderBy: { createdAt: 'asc' } });
+    return { ok: true, status: cur.status, emails: emails.map(emailOut) };
+  });
+  app.post('/api/sandbox/clock/advance', async (req, reply) => {
+    if (!(await sandboxOnly(reply))) return;
+    const minutes = Number(((req.body ?? {}) as any).minutes);
+    if (!Number.isFinite(minutes) || minutes < 0) return reply.code(400).send({ error: 'minutes must be a non-negative number' });
+    await clock.advance(minutes);
+    await tick();
+    return { now: (await clock.now()).toISOString(), clockOffsetMin: await clock.offsetMin() };
+  });
+  app.post('/api/sandbox/tick', async (_req, reply) => { if (!(await sandboxOnly(reply))) return; await tick(); return { ok: true }; });
+  app.get('/api/sandbox/outbox', async (req, reply) => {
+    if (!(await sandboxOnly(reply))) return;
+    const cid = (req.query as any).campaignId as string | undefined;
+    const ms = await prisma.emailMessage.findMany({ where: { direction: 'OUT', ...(cid ? { campaignId: cid } : {}) }, orderBy: { createdAt: 'asc' } });
+    return ms.map(emailOut);
+  });
+  app.post('/api/sandbox/reset', async (_req, reply) => { if (!(await sandboxOnly(reply))) return; await resetSandbox(); return { ok: true }; });
+  return app;
+}
+
+if (process.argv[1] && /apps\/api\/src\/index\.ts$/.test(process.argv[1])) {
+  const app = await buildApp();
+  const port = Number(env('API_PORT', '4000'));
+  await app.listen({ port, host: '0.0.0.0' });
+  console.log(`[api] listening on http://localhost:${port}`);
+}

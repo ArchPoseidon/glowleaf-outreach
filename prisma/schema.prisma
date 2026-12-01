@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Creator {
+  id          String       @id @default(uuid())
+  externalId  String
+  name        String
+  email       String       @unique
+  niche       String       @default("")
+  standardFee Int
+  maxFee      Int
+  createdAt   DateTime     @default(now())
+  invitations Invitation[]
+}
+
+model Campaign {
+  id             String       @id @default(uuid())
+  name           String
+  fileName       String
+  status         String // VALIDATION_FAILED | READY | LIVE | COMPLETE
+  problems       Json?
+  mapping        Json?
+  parsed         Json?
+  uploadedAt     DateTime     @default(now())
+  launchedAt     DateTime?
+  hardDeadlineAt DateTime?
+  summarySentAt  DateTime?
+  summaryText    String?
+  invitations    Invitation[]
+}
+
+model Invitation {
+  id              String   @id @default(uuid())
+  code            String
+  campaignId      String
+  creatorId       String
+  product         String
+  deliverables    String
+  postingDeadline DateTime
+  managerEmail    String
+  status          String   @default("PENDING")
+  standardFee     Int
+  maxFee          Int
+  currentOffer    Int
+  pendingFee      Int?
+  agreedFee       Int?
+  counterUsed     Int      @default(0)
+  clarifyUsed     Int      @default(0)
+  reminderUsed    Int      @default(0)
+  flagged         Boolean  @default(false)
+  flagReason      String?
+  lastEvent       String   @default("")
+  closedAt        DateTime?
+  campaign        Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creator         Creator  @relation(fields: [creatorId], references: [id])
+
+  @@unique([campaignId, code])
+  @@index([campaignId])
+}
+
+model EmailMessage {
+  id             String   @id @default(uuid())
+  direction      String // IN | OUT
+  kind           String // invite, reminder, counter, ... , escalation, summary, roster_error, inbound
+  campaignId     String?
+  invitationId   String?
+  messageId      String   @unique
+  inReplyTo      String?
+  refs           String[]
+  subject        String
+  body           String
+  fromEmail      String
+  toEmail        String
+  idempotencyKey String?  @unique
+  status         String // QUEUED | SENDING | SENT | BLOCKED | FAILED | RECEIVED
+  blockReason    String?
+  folder         String   @default("main") // main | unmatched
+  flags          String[]
+  processedAt    DateTime?
+  at             DateTime
+  createdAt      DateTime @default(now())
+  mode           String   @default("sandbox")
+
+  @@index([invitationId])
+  @@index([campaignId])
+  @@index([status])
+}
+
+model Timer {
+  id           String    @id @default(uuid())
+  kind         String // REMINDER | NO_RESPONSE | DEADLINE
+  campaignId   String
+  invitationId String?
+  dueAt        DateTime
+  firedAt      DateTime?
+
+  @@index([firedAt, dueAt])
+}
+
+model ClassifierRun {
+  id           String   @id @default(uuid())
+  invitationId String
+  messageId    String
+  adapter      String
+  input        Json
+  output       Json?
+  decision     Json
+  error        String?
+  at           DateTime
+}
+
+model Escalation {
+  id           String   @id @default(uuid())
+  invitationId String   @unique
+  term         String
+  notes        String
+  managerEmail String
+  at           DateTime
+  handledAt    DateTime? // manager recorded an outcome; never changes the invitation status or fee
+  handledNote  String?
+}
+
+model DoNotContact {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  reason       String
+  invitationId String?
+  at           DateTime
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model AuditEvent {
+  id           Int      @id @default(autoincrement())
+  at           DateTime
+  actor        String
+  type         String
+  campaignId   String?
+  invitationId String?
+  data         Json     @default("{}")
+
+  @@index([campaignId])
+  @@index([invitationId])
+}
