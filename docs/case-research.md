@@ -66,7 +66,7 @@ Ordered by how much it would have hurt in your live test.
 ```bash
 npm test                       # 160+ unit and integration tests (stub classifier, sandbox mail, local Postgres)
 npm run test:e2e               # browser tests
-npm run redteam gemini         # 333 replies through live Gemini (about 2 minutes)
+npm run redteam -- gemini      # 333 replies through live Gemini (about 2 minutes)
 npx tsx --env-file=.env scripts/e2e-gmail.mts          # real Gmail, 8 scenarios, ~4 min
 npx tsx --env-file=.env scripts/e2e-gmail.mts --full   # also waits for the reminder, no-response and the summary email (~14 min)
 ```
