@@ -1989,7 +1989,7 @@ async function buildApp() {
   };
   const parseMode = (v) => v === void 0 || v === null || v === "" ? void 0 : v === "live" || v === "test" ? v : null;
   const nf = (reply) => reply.code(404).send({ error: "Not found" });
-  app.get("/api/health", async () => ({ ok: true }));
+  app.get("/api/health", async () => ({ ok: true, commit: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7) || null, repo: "https://github.com/ArchPoseidon/glowleaf-outreach" }));
   app.get("/api/settings", settings);
   app.put("/api/settings", async (req, reply) => {
     const b = req.body ?? {};

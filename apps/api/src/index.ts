@@ -77,7 +77,8 @@ export async function buildApp() {
   const parseMode = (v: unknown): 'live' | 'test' | undefined | null => (v === undefined || v === null || v === '' ? undefined : v === 'live' || v === 'test' ? v : null);
   const nf = (reply: any) => reply.code(404).send({ error: 'Not found' });
 
-  app.get('/api/health', async () => ({ ok: true }));
+  // `commit` is the git commit this deployment was built from, so anyone can compare it with the repository (https://github.com/ArchPoseidon/glowleaf-outreach/commits/main).
+  app.get('/api/health', async () => ({ ok: true, commit: (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7) || null, repo: 'https://github.com/ArchPoseidon/glowleaf-outreach' }));
   app.get('/api/settings', settings);
   app.put('/api/settings', async (req, reply) => {
     const b = (req.body ?? {}) as any;
